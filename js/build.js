@@ -1,10 +1,10 @@
 // What the parts do to the car: turns the list of fitted parts into the numbers the physics uses. With everything stock it hands back the stock car untouched.
-import { ENGINES, STOCK_ENGINE_KG, AERO, FLARE_DRAG } from './catalog.js';
+import { ENGINES, STOCK_ENGINE_KG, AERO } from './catalog.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const BOOST = { small: { gain: 0.45, spool: 2700, range: 1500, lag: 0.35 }, big: { gain: 1, spool: 3900, range: 1600, lag: 0.85 }, super: { gain: 0.35, belt: true, spool: 0, range: 5200, lag: 0.06 } };
 export const boostAt = (b, rpm) => { const k = clamp((rpm - b.spool) / b.range, 0, 1); return b.belt ? 0.45 + 0.55 * k : k * k * (3 - 2 * k); };
 const read = (t, x) => { if (x <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (x <= t[i][0]) { const [a, p] = t[i - 1], [b, q] = t[i]; return p + (q - p) * (x - a) / (b - a); } const [a, p] = t[t.length - 2], [b, q] = t[t.length - 1]; return Math.max(q * 0.35, q + Math.min(0, q - p) * (x - b) / (b - a)); };
-export function aeroOf(fit) { const w = AERO[fit.wing]; let f = 0, r = 0, drag = fit.flares ? FLARE_DRAG : 0; if (w) { const a = w.lb * 4.448 / (0.6 * 44.7 ** 2); if (w.end === 'front') f += a; else r += a; drag += a / w.ld; } return { f, r, drag }; }
+export function aeroOf(fit) { const w = AERO[fit.wing]; let f = 0, r = 0, drag = 0; if (w) { const a = w.lb * 4.448 / (0.6 * 44.7 ** 2); if (w.end === 'front') f += a; else r += a; drag += a / w.ld; } return { f, r, drag }; }
 export const kgOf = (fit) => (ENGINES[fit.engine] ? ENGINES[fit.engine].kg - STOCK_ENGINE_KG : 0);
 export function specOf(base, s) {
   const m = s.mods, bias = s.brakeBias ?? 0.67; if (!m) return base; const plain = (k, v) => m[k] === v;

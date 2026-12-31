@@ -1,7 +1,8 @@
-// The player's own E30 ("E30 low poly stock", made in the Art of Touge Car Builder) on Style 5 basketweaves.
+// The player's own E30 (the rounded low poly 325i, made in the Art of Touge Car Builder) on Style 5 basketweaves.
 // Looks only: nothing in here touches the handling. Paint color and reflections are added on top of his painted pictures.
 import { gloss } from './shine.js';
 import { makeDressup } from './dressup.js';
+import { softNormals } from './soft.js';
 //   cars/e30.json  the body: corners (half millimetres) and triangles
 //   cars/e30.jpg   its paint: five flat pictures of the car (left, right, top, front, back) in one image
 //   cars/e30-mask.png  what is what on that picture. Red: painted metal, which takes the color from the paint booth. Green: glass. Black: trim, lamps, rubber
@@ -18,24 +19,19 @@ export async function loadE30(T) {
   for (let i = 0; i < d.v.length; i += 3) if (Math.abs(d.v[i] * d.unit) < 0.0061) d.v[i] = 0; // and close the hairline gap between the halves
   // the two halves have hidden walls where they meet in the middle: leave them out, they flicker through the hood
   { const X = (i) => d.v[i * 3] * d.unit, Y = (i) => d.v[i * 3 + 1], Z = (i) => d.v[i * 3 + 2], keep = []; for (let i = 0; i < d.f.length; i += 3) { const [a, b, c] = [d.f[i], d.f[i + 1], d.f[i + 2]], y1 = Y(b) - Y(a), z1 = Z(b) - Z(a), y2 = Y(c) - Y(a), z2 = Z(c) - Z(a), x1 = (X(b) - X(a)) / d.unit, x2 = (X(c) - X(a)) / d.unit, nx = y1 * z2 - z1 * y2, l = Math.hypot(nx, z1 * x2 - x1 * z2, x1 * y2 - y1 * x2) || 1; if (Math.max(Math.abs(X(a)), Math.abs(X(b)), Math.abs(X(c))) < 0.06 && Math.abs(nx) / l > 0.7) continue; keep.push(a, b, c); } d.f = keep; }
-  // flat-shaded: every triangle gets its own corners, its facing, and light painted in
-  const n3 = d.f.length, pos = new Float32Array(n3 * 3), nor = new Float32Array(n3 * 3), col = new Float32Array(n3 * 3), sun = [0.35, 0.83, 0.43];
-  for (let i = 0; i < n3; i += 3) {
-    const q = [0, 1, 2].map((k) => { const j = d.f[i + k] * 3; return [d.v[j] * d.unit, d.v[j + 1] * d.unit, d.v[j + 2] * d.unit]; }), u = q[1].map((v, k) => v - q[0][k]), v = q[2].map((w, k) => w - q[0][k]);
-    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1; n.forEach((_, k) => (n[k] /= l));
-    const s = 0.6 + 0.4 * Math.max(0, n[0] * sun[0] + n[1] * sun[1] + n[2] * sun[2]) + 0.05 * n[1];
-    for (let k = 0; k < 3; k++) { pos.set(q[k], (i + k) * 3); nor.set(n, (i + k) * 3); col.set([s, s, s * 1.01], (i + k) * 3); }
-  }
+  // every triangle gets its own corners. Rounded edges are shaded smooth and big panels flat (js/soft.js), with the light painted in
+  const n3 = d.f.length, pos = new Float32Array(n3 * 3), col = new Float32Array(n3 * 3), sun = [0.35, 0.83, 0.43];
+  for (let i = 0; i < n3; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = d.v[d.f[i] * 3 + k] * d.unit;
+  const nor = softNormals(pos); for (let i = 0; i < n3; i++) { const o = i * 3, s = 0.6 + 0.4 * Math.max(0, nor[o] * sun[0] + nor[o + 1] * sun[1] + nor[o + 2] * sun[2]) + 0.05 * nor[o + 1]; col.set([s, s, s * 1.01], o); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
-  // rounded facings for the reflections: neighbors that nearly line up share one, so the shine rolls over the body instead of breaking on every triangle
-  { const at = new Map(), key = (i) => [0, 1, 2].map((k) => Math.round(pos[i * 3 + k] * 250)).join(), rn = new Float32Array(n3 * 3); for (let i = 0; i < n3; i++) { const k = key(i); (at.get(k) || at.set(k, []).get(k)).push(i); } for (const l of at.values()) for (const i of l) { let x = 0, y = 0, z = 0; for (const j of l) if (nor[i * 3] * nor[j * 3] + nor[i * 3 + 1] * nor[j * 3 + 1] + nor[i * 3 + 2] * nor[j * 3 + 2] > 0.72) { x += nor[j * 3]; y += nor[j * 3 + 1]; z += nor[j * 3 + 2]; } const q = Math.hypot(x, y, z) || 1; rn.set([x / q, y / q, z / q], i * 3); } for (let i = 0; i < n3; i++) { if (Math.abs(pos[i * 3]) < 0.45 && Math.abs(nor[i * 3]) > 0.3) rn.set([0, 1, 0], i * 3); else if (pos[i * 3 + 1] > 0.6 && rn[i * 3 + 1] < -0.4) for (const k of [0, 1, 2]) rn[i * 3 + k] *= -1; } /* slivers in the middle of the car shine like the panel around them */ g.setAttribute('rn', new T.BufferAttribute(rn, 3)); }
+  // which way each spot faces for the reflections: the same, except slivers in the middle of the car, which shine like the panel around them
+  { const rn = nor.slice(); for (let i = 0; i < n3; i++) { if (Math.abs(pos[i * 3]) < 0.45 && Math.abs(nor[i * 3]) > 0.5) rn.set([0, 1, 0], i * 3); else if (pos[i * 3 + 1] > 0.6 && rn[i * 3 + 1] < -0.4) for (const k of [0, 1, 2]) rn[i * 3 + k] *= -1; } g.setAttribute('rn', new T.BufferAttribute(rn, 3)); }
   const tint = { value: new T.Vector3(1, 1, 1) }, glow = { value: 0 }, dim = { value: 1 }, mat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), calm = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }); calm.userData.old = true; // calm: never jitters
   calm.onBeforeCompile = mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uPaint = { value: paint }; sh.uniforms.uMask = { value: marks }; sh.uniforms.uLiv = { value: extra.sheet }; sh.uniforms.uHas = extra.has; sh.uniforms.uCut = extra.cut; sh.uniforms.uBrake = glow; sh.uniforms.uShade = dim; sh.uniforms.uTint = tint;
+    sh.uniforms.uPaint = { value: paint }; sh.uniforms.uMask = { value: marks }; sh.uniforms.uLiv = { value: extra.sheet }; sh.uniforms.uHas = extra.has; sh.uniforms.uBrake = glow; sh.uniforms.uShade = dim; sh.uniforms.uTint = tint;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;\nvarying vec3 vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;\nvN = normal;');
     const at = (q, t) => `texture2D(${t}, vec2((${q.x.toFixed(1)} + (vP.${AX[q.u]} - (${R[q.u][0].toFixed(2)})) * ${S}.0) / ${W}.0, (${q.y.toFixed(1)} + (${R[q.v][1].toFixed(2)} - vP.${AX[q.v]}) * ${S}.0) / ${H}.0)).rgb`;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPaint;\nuniform sampler2D uMask;\nuniform sampler2D uLiv;\nuniform float uHas;\nuniform vec2 uCut;\nuniform float uBrake;\nuniform float uShade;\nuniform vec3 uTint;\nfloat glass = 0.0, body = 0.0;\nvarying vec3 vP;\nvarying vec3 vN;').replace('#include <color_fragment>', `
-      if ((uCut.x > 0.5 && vP.z > 1.57 && vP.y < 0.472) || (uCut.y > 0.5 && vP.z < -1.68 && vP.y < 0.5)) discard; // a kit bumper takes the place of this one
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPaint;\nuniform sampler2D uMask;\nuniform sampler2D uLiv;\nuniform float uHas;\nuniform float uBrake;\nuniform float uShade;\nuniform vec3 uTint;\nfloat glass = 0.0, body = 0.0;\nvarying vec3 vP;\nvarying vec3 vN;').replace('#include <color_fragment>', `
       vec3 nn = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); // doubled faces that point inward get the same paint and light as the outside
       if (abs(vP.x) < 0.45 && abs(nn.x) > 0.5) nn = vec3(0.0, 1.0, 0.0); // slivers in the middle of the car that face sideways: treat them as part of the top
       float lit = 0.6 + 0.4 * max(0.0, dot(nn, vec3(0.35, 0.83, 0.43))) + 0.05 * nn.y;

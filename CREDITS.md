@@ -2,6 +2,7 @@
 
 - **Tsukuba track survey** (`roads/tsukuba.json`): made from Christopher Dewan's survey of the circuit. Copyright (c) 2025 Christopher Dewan. MIT License, below.
 - **three.js** r147 (`lib/three.min.js`): Copyright (c) 2010-2022 three.js authors. MIT License, below.
+- **Music and menu sounds** (`snd/`): original, written for this game. The instruments are from the GeneralUser GS sound bank by S. Christian Collins.
 
 Kansei Attack is a fan-made game. It is not connected to any car maker, wheel maker or race track. Their names belong to them.
 

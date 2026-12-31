@@ -1,16 +1,16 @@
 // The tuning shop's screen, from the owner's drawing: six tiles, a name bar, a box of words, then your cart and your class. Tap a tile to pick it,
 // tap it again (or its name) to open it. Everything you fit goes in the cart, and you pay for it in one go. Parts, prices and words are in js/catalog.js. What parts do to the car is in js/build.js.
-import { OPTIONS, KIND, STRIPES, PANELS, ENGINES, AERO, FIT0, price, owns, cart } from './catalog.js';
+import { OPTIONS, KIND, STRIPES, PANELS, ENGINES, FIT0, price, owns, cart } from './catalog.js';
 import { RIMS, PAINTS, SIZES, SEMI, COLORS, CLASSES, CLASS_PARTS } from './numbers.js';
 import { STOCK } from './physics.js';
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 // each tile: its name on the save, its name on screen, and the words in the box
 const CATS = [
-  ['engine', 'Engine', 'Everything that makes power. Swap the whole engine, or build yours up with intakes, cams, forged internals and boost. The exhaust is in here too.'],
+  ['engine', 'Engine', 'Everything that makes power. Swap the engine, or build yours up with intakes, cams and boost. Exhausts too.'],
   ['brakes', 'Brakes and suspension', 'How the car stops, sits and leans. Bigger brakes stop you sooner. Coilovers set the height, camber and stiffness.'],
   ['drive', 'Drivetrain and steering', 'How the power reaches the road. The differential decides how it slides, and the gearbox how it pulls. Steering angle is in here too.'],
   ['wheels', 'Tires and rims', 'Tires change grip more than any other part. Pick your rims, then set their size, width and offset.'],
-  ['kit', 'Body kit and wings', 'Bumpers, skirts, flares and wings. Wings push the back of the car down at speed. Flares make room for wide tires.'],
+  ['kit', 'Sport kit', 'Your own lip, side skirts and spoiler, made to fit this car. Tow hooks and hood pins are in here too.'],
   ['paint', 'Paint', 'Any color you like, plus stripes, panels, a screen banner and number boards.'],
   ['car', 'Your car', ''],
 ];
@@ -43,7 +43,6 @@ export function makeBench(api) { // api: save, ride, spec(), refit(), keep(), sh
     const set = () => { L.paint = '#' + hsl(st.h, st.s, st.l).map((v) => v.toString(16).padStart(2, '0')).join(''); paint(); api.refit(); api.keep(); }, pick = (e) => { const q = c.getBoundingClientRect(), X = e.clientX - q.left - q.width / 2, Y = e.clientY - q.top - q.height / 2; st.h = (Math.atan2(Y, X) / 6.28319 + 1) % 1; st.s = Math.min(1, Math.hypot(X, Y) / (q.width / 2)); set(); };
     c.onpointerdown = (e) => { c.setPointerCapture(e.pointerId); pick(e); }; c.onpointermove = (e) => { if (c.hasPointerCapture(e.pointerId)) pick(e); }; s.type = 'range'; s.min = 0.04; s.max = 0.96; s.step = 0.01; s.value = st.l; s.setAttribute('aria-label', 'Dark to light'); s.oninput = () => { st.l = +s.value; set(); }; const side = el('div'); side.append(el('p', 'cap', 'Dark to light'), s); w.append(c, side); paint(); return w; }
   const rims = () => { const L = api.save.look, w = el('div', 'rims'); for (const [id, r] of Object.entries(RIMS)) { const b = el('button', L.rim === id ? 'now' : ''), i = el('i'), pic = L.rim === id ? r.colors[L.color] : Object.values(r.colors)[0]; i.style.backgroundPosition = `calc(var(--u) * ${-(pic % 8) * 42}) calc(var(--u) * ${-(pic >> 3) * 42})`; b.append(i, el('span', '', r.name)); b.id = 'rim-' + id; b.onclick = () => { L.rim = id; if (!(L.color in r.colors)) L.color = Object.keys(r.colors)[0]; done(); }; w.append(b); } const c = el('div', 'paints'); for (const k of Object.keys(RIMS[L.rim].colors)) { const b = el('button', 'swatch' + (k === L.color ? ' now' : '')); b.style.setProperty('--c', PAINTS[k]); b.setAttribute('aria-label', k); b.onclick = () => { L.color = k; done(); }; c.append(b); } return [w, el('p', 'tone', RIMS[L.rim].name + ', ' + L.color), c]; };
-  const aeroLb = () => { const a = AERO[F().wing]; return a ? a.lb : 0; };
   // ---- the pages: [title, what is on it now, the page, camera]
   const label = (k) => { const o = OPTIONS[k].find((q) => String(q[0]) === String(F()[k])); return o ? o[1] : ''; };
   const PAGES = {
@@ -52,12 +51,8 @@ export function makeBench(api) { // api: save, ride, spec(), refit(), keep(), sh
       ['Livery', L.livery.length ? L.livery.length + (L.livery.length > 1 ? ' pieces' : ' piece') : 'None', () => [toggles('Stripes, pick any', STRIPES), ...(STRIPES.some(([k]) => L.livery.includes(k)) ? [colors('Stripe color', 'stripe')] : []), toggles('Panels, pick any', PANELS), ...(PANELS.some(([k]) => L.livery.includes(k)) ? [colors('Panel color', 'panel')] : [])], 'high'],
       ['Screen banner', label('banner'), () => [chips('', 'banner')], 'front'],
       ['Number boards', f.numbers ? 'No. ' + api.save.look.number : 'None', () => [chips('On the doors', 'numbers'), ...(f.numbers ? [num('number', 'Number', 0, 99, 1, String), num('numberW', 'Width', 0.2, 0.7, 0.02, (v) => Math.round(v * 100) + ' cm'), num('numberH', 'Height', 0.16, 0.36, 0.02, (v) => Math.round(v * 100) + ' cm')] : [])], 'side']]; },
-    kit: () => { const f = F(), col = (on, key) => (on ? [colors('Color', key + 'Color', true)] : []); return [
-      ['Front bumper', label('front'), () => [chips('', 'front'), ...(f.front === 'late' || f.front === 'euro' ? [chips('Front lip', 'lip')] : [note('The front lip fits under the late model and Euro bumpers.')]), ...col(f.front !== 'stock', 'front')], 'front'],
-      ['Side skirts', label('side'), () => [chips('', 'side'), ...col(f.side !== 'stock', 'side')], 'side'],
-      ['Rear bumper', label('rear'), () => [chips('', 'rear'), ...col(f.rear !== 'stock', 'rear')], 'rear'],
-      ['Widebody', label('flares'), () => [chips('', 'flares'), ...col(f.flares, 'flares'), note('Leaves room for wide tires and big offsets. A little more drag.')], 'side'],
-      ['Wing', label('wing'), () => [chips('', 'wing'), ...col(f.wing !== 'none', 'wing'), note((aeroLb() ? '+' + aeroLb() + ' lb of downforce on the rear at 100 mph. ' : 'Sport spoiler +50 lb, M Tech 2 +90 lb, track wing +300 lb at 100 mph. ') + 'About a third of that at 60. Wings cost a little top speed.')], 'rear'],
+    kit: () => { const f = F(), part = (k, name, view) => [name, label(k), () => [cards(k), ...(f[k] !== 'none' ? [colors('Color', k + 'Color', true)] : [])], view]; return [
+      part('lip', 'Front lip', 'front'), part('side', 'Side skirts', 'side'), part('wing', 'Spoiler', 'rear'),
       ['Details', [f.tow !== 'none' && 'Tow hook', f.pins && 'Hood pins'].filter(Boolean).join(', ') || 'None', () => [chips('Tow hook', 'tow'), ...(f.tow !== 'none' ? [colors('Tow hook color', 'towColor')] : []), chips('Hood pins', 'pins')], 'front']]; },
     wheels: () => { const f = F(), S = api.save.setup, slick = S.treadwear <= SEMI; return [
       ['Rims', f.wheels ? RIMS[api.save.look.rim].name : 'Stock', () => [cards('wheels'), ...(f.wheels ? rims() : [])], 'wheels'],
@@ -75,7 +70,7 @@ export function makeBench(api) { // api: save, ride, spec(), refit(), keep(), sh
   };
   const num = (k, n, a, b, st, u) => { const L = api.save.look, w = el('label', 'sl'), o = el('output'), i = el('input'); i.type = 'range'; i.min = a; i.max = b; i.step = st; i.value = L[k]; const show = () => { o.textContent = u(+i.value); i.style.setProperty('--v', (+i.value - a) / (b - a) * 100 + '%'); }; show(); i.oninput = () => { L[k] = +i.value; show(); api.refit(); api.keep(); }; w.append(el('span', '', n), o, i); return w; };
   // your class: pounds per horsepower, with a little off for good parts. The numbers are in numbers.js
-  function rank() { const f = F(), S = api.save.setup, C = CLASS_PARTS; let q = api.stats().ratio; for (const [k, on] of [['stickyTires', f.stickyTires], ['semiSlicks', f.stickyTires && S.treadwear <= SEMI], ['coilovers', f.coilovers], ['swayBars', f.swayBars], ['brakes', f.brakes === 'bbk'], ['trackWing', f.wing === 'track']]) if (on) q *= 1 - C[k]; return CLASSES.find((c) => q < c.under); }
+  function rank() { const f = F(), S = api.save.setup, C = CLASS_PARTS; let q = api.stats().ratio; for (const [k, on] of [['stickyTires', f.stickyTires], ['semiSlicks', f.stickyTires && S.treadwear <= SEMI], ['coilovers', f.coilovers], ['swayBars', f.swayBars], ['brakes', f.brakes === 'bbk']]) if (on) q *= 1 - C[k]; return CLASSES.find((c) => q < c.under); }
   const cartArt = el('canvas'), cartSum = api.money(cartArt), wallet = api.money($('shopMoney')), badge = (c) => { const b = el('i', 'badge', c.name); b.style.setProperty('--c', c.color); return b; };
   function car() { const s = api.stats(), t = el('dl', 'sheet'); for (const [k, v] of [['Car', 'BMW 325i'], ['Engine', label('engine')], ['Class', rank().name]]) { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); t.append(d); } return [t, note('Your class comes from power and weight, plus grip parts like tires. Tap any part of the car to look closer, or drag to walk round it.')]; }
   // ---- three saved builds

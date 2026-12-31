@@ -98,4 +98,4 @@ export const CLASSES = [
   { name: 'D', under: Infinity, color: '#a9b0b8' },
 ];
 // How much each part takes off the score. 0.08 is 8 percent
-export const CLASS_PARTS = { stickyTires: 0.08, semiSlicks: 0.07, coilovers: 0.04, swayBars: 0.01, brakes: 0.02, trackWing: 0.03 };
+export const CLASS_PARTS = { stickyTires: 0.08, semiSlicks: 0.07, coilovers: 0.04, swayBars: 0.01, brakes: 0.02 };

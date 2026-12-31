@@ -25,22 +25,19 @@ export const OPTIONS = {
   gearbox: [['stock', 'Stock manual', 0, 'Getrag 5 speed.'], ['close', 'Close ratio', 1600, 'Gears packed together. Stays in the power, runs out of speed sooner.'], ['seq', 'Sequential', 5000, 'Every shift takes about a third of the time.']],
   // ---- the outside
   booth: [[0, 'Factory white', 0, ''], [1, 'Custom paint', 1000, '']],
-  front: [['stock', 'Stock', 0, ''], ['late', 'Late model', 450, ''], ['euro', 'Euro', 400, ''], ['front', 'Custom', 520, '']],
-  lip: [[0, 'None', 0, ''], [1, 'Front lip', 250, '']],
-  side: [['stock', 'Stock', 0, ''], ['sportSide', 'Sport', 550, ''], ['side', 'Custom', 380, '']],
-  rear: [['stock', 'Stock', 0, ''], ['euroRear', 'Euro', 400, ''], ['rear', 'Custom', 480, '']],
-  flares: [[0, 'Stock', 0, ''], [1, 'Fender flares', 1800, '']],
-  wing: [['none', 'Stock', 0, ''], ['sportWing', 'Sport spoiler', 300, ''], ['mtech2Wing', 'M Tech 2', 650, ''], ['track', 'Track wing', 900, '']],
+  // the sport kit: your own lip, skirts and spoiler
+  lip: [['none', 'None', 0, ''], ['sport', 'Sport lip', 250, 'Wraps around the bottom of the front bumper.']],
+  side: [['none', 'None', 0, ''], ['sport', 'Sport skirts', 550, 'Run along the bottom of the doors, from wheel to wheel.']],
+  wing: [['none', 'None', 0, ''], ['sport', 'Sport spoiler', 300, 'Grows out of the trunk lid. +50 lb of downforce on the rear at 100 mph.']],
   tow: [['none', 'None', 0, ''], ['front', 'Front', 40, ''], ['both', 'Front and rear', 70, '']],
   pins: [[0, 'None', 0, ''], [1, 'Fitted', 60, '']],
   numbers: [[0, 'None', 0, ''], [1, 'Fitted', 40, '']],
   banner: [['none', 'None', 0, ''], ['dark', 'Dark', 0, ''], ['white', 'White', 0, '']],
 };
 // What each group is called on your parts list
-export const KIND = { stickyTires: 'Tires', wheels: 'Wheels', coilovers: 'Suspension', swayBars: 'Sway bars', strutF: 'Front strut bar', strutR: 'Rear strut bar', brakes: 'Brakes', handbrake: 'Handbrake', angle: 'Steering angle', engine: 'Engine swap', intake: 'Intake', cams: 'Cams', internals: 'Internals', turbo: 'Boost', bov: 'Lift-off', exhaust: 'Exhaust', diff: 'Differential', gearbox: 'Gearbox', booth: 'Paint', front: 'Front bumper', lip: 'Front lip', side: 'Side skirts', rear: 'Rear bumper', flares: 'Widebody', wing: 'Wing', tow: 'Tow hook', pins: 'Hood pins', numbers: 'Number boards', banner: 'Screen banner' };
+export const KIND = { stickyTires: 'Tires', wheels: 'Wheels', coilovers: 'Suspension', swayBars: 'Sway bars', strutF: 'Front strut bar', strutR: 'Rear strut bar', brakes: 'Brakes', handbrake: 'Handbrake', angle: 'Steering angle', engine: 'Engine swap', intake: 'Intake', cams: 'Cams', internals: 'Internals', turbo: 'Boost', bov: 'Lift-off', exhaust: 'Exhaust', diff: 'Differential', gearbox: 'Gearbox', booth: 'Paint', lip: 'Front lip', side: 'Side skirts', wing: 'Spoiler', tow: 'Tow hook', pins: 'Hood pins', numbers: 'Number boards', banner: 'Screen banner' };
 // Downforce in pounds at 100 mph, and how much lift you get for each bit of drag. Same numbers as Art of Touge.
-export const AERO = { sportWing: { lb: 50, end: 'rear', ld: 6 }, mtech2Wing: { lb: 90, end: 'rear', ld: 7 }, track: { lb: 300, end: 'rear', ld: 9 } };
-export const FLARE_DRAG = 0.04;
+export const AERO = { sport: { lb: 50, end: 'rear', ld: 6 } };
 // The engines you can swap in: torque in Nm at each rpm, how quickly it revs (lower is quicker), weight, and its voice
 export const ENGINES = {
   s14: { hp: 195, voice: 's14', kg: 145, inertia: 0.15, idle: 945, limiter: 7300, torque: [[0, 100], [800, 150], [1500, 175], [2500, 200], [3500, 220], [4000, 230], [4750, 240], [5500, 233], [6000, 224], [6750, 206], [7250, 190], [7500, 178], [8000, 150]], liters: 2.3 },
@@ -59,4 +56,4 @@ export const price = (k, v) => { const o = option(k, v); return o ? o[2] : 0; };
 export const owns = (save, k, v) => price(k, v) === 0 || !!save.own[k + '_' + v];
 export const cart = (save) => Object.keys(OPTIONS).filter((k) => !owns(save, k, save.fit[k])).map((k) => ({ key: k, value: save.fit[k], price: price(k, save.fit[k]) }));
 // Parts the shop no longer sells. Anyone who had bought one gets this much CR back when their save loads
-export const REFUND = { bore_big: 4500, ecu_tuned: 1800 };
+export const REFUND = { bore_big: 4500, ecu_tuned: 1800, front_late: 450, front_euro: 400, front_front: 520, lip_1: 250, side_sportSide: 550, side_side: 380, rear_euroRear: 400, rear_rear: 480, flares_1: 1800, wing_sportWing: 300, wing_mtech2Wing: 650, wing_track: 900 };

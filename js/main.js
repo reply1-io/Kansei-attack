@@ -2,6 +2,7 @@ import { Car, E30, STOCK, STEP } from './physics.js';
 import { buildWorld } from './world.js';
 import { loadE30 } from './e30.js';
 import { Sound } from './sound.js';
+import { Music } from './music.js';
 import { old, age } from './retro.js';
 import { makeHud, clock } from './hud.js';
 import { START, word, introCamera, Replay } from './show.js';
@@ -19,8 +20,8 @@ const T = window.THREE, $ = (i) => document.getElementById(i), clamp = (v, a, b)
 /* ---------- saving: this phone right away, and the game's own storage so nothing is lost ---------- */
 const OLD = { springF: 23, springR: 24, barF: 14, barR: 6, dampF: 10, dampR: 10 }; // stock before the softer body
 const SOFT = { springF: 15, springR: 16, dampF: 7, dampR: 7, barF: 5, barR: 2 }; // stock before version 3: a slider still sitting there moves to the new stock
-const LOOK0 = { rim: 'style5', color: 'silver', paint: '', livery: [], stripe: '#111111', panel: '#111111', frontColor: '', sideColor: '', rearColor: '', flaresColor: '', wingColor: '', towColor: '#38b13a', number: 18, numberW: 0.4, numberH: 0.3 };
-const DEF = { v: 5, auto: false, metric: false, ghost: true, shine: true, vol: 0.8, wobble: 0.6, tv: 0.5, s: 12, way: 1, odo: 0, cr: 5000, best: 0, road: 'kuromori', spots: {}, bests: {}, medals: {}, own: {}, fit: { ...FIT0 }, builds: [null, null, null], look: { ...LOOK0 }, setup: { ...STOCK }, updatedAt: 0 };
+const LOOK0 = { rim: 'style5', color: 'silver', paint: '', livery: [], stripe: '#111111', panel: '#111111', lipColor: '', sideColor: '', wingColor: '', towColor: '#38b13a', number: 18, numberW: 0.4, numberH: 0.3 };
+const DEF = { v: 5, auto: false, metric: false, ghost: true, shine: true, vol: 0.8, music: 0.6, wobble: 0.6, tv: 0.5, s: 12, way: 1, odo: 0, cr: 5000, best: 0, road: 'kuromori', spots: {}, bests: {}, medals: {}, own: {}, fit: { ...FIT0 }, builds: [null, null, null], look: { ...LOOK0 }, setup: { ...STOCK }, updatedAt: 0 };
 let ghost = null, save = structuredClone(DEF), db = null, dirty = false, pushT = 0;
 const HOME = 'kuromori', KNOWN = [HOME, 'tsukuba', 'hebi', 'tenku', 'aoi']; // a save on a road that is gone moves to HOME, with that road's own spot and best time
 const HEX = /^#[0-9a-f]{6}$/i, cleanLook = (l) => { const q = { ...LOOK0 }; if (!l) return q; if (RIMS[l.rim]?.colors[l.color] !== undefined) { q.rim = l.rim; q.color = l.color; } for (const k of Object.keys(LOOK0)) { if (typeof LOOK0[k] === 'number' && Number.isFinite(l[k])) q[k] = l[k]; else if (/Color$|^paint$|^stripe$|^panel$/.test(k) && (HEX.test(l[k]) || (l[k] === '' && LOOK0[k] === ''))) q[k] = l[k]; } if (Array.isArray(l.livery)) q.livery = l.livery.filter((v) => typeof v === 'string'); return q; };
@@ -45,6 +46,7 @@ async function connect() { if (!window.claude?.use) return; try { const d = awai
 
 /* ---------- world ---------- */
 const title = makeTitle($('art'), { play: $('drive'), tt: $('goTT'), maps: $('goMaps'), shop: $('goShop'), set: $('goSet') }); let menu = true, demo = null, loaded = 0;
+const tunes = new Music(); // js/music.js
 let hud = null, rp = null, intro = null, filmT = 0, started = false, world, car, view, sound = null, paused = false, stuck = 0;
 const R = new T.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }), scene = new T.Scene(), cam = new T.PerspectiveCamera(62, 1, 0.3, 2600);
 const FINE = 480, LINES = 240, FAR = 620, dome = new T.Mesh(new T.SphereGeometry(900, 48, 24), new T.MeshBasicMaterial({ side: T.BackSide, fog: false, depthWrite: false, depthTest: false })); dome.renderOrder = -1; dome.frustumCulled = false; scene.add(dome);
@@ -91,13 +93,13 @@ async function boot() {
   const [r, s, g, t, sky] = await Promise.all([tex('tex/road.png'), tex('tex/roadside.png'), tex('tex/grass.png'), tex('tex/trees.png', { flat: 1 }), tex('tex/sky.png', { flat: 1 })]); dome.material.map = sky; dome.material.needsUpdate = true;
   Object.assign(TEX, { road: r, shoulder: s, ground: g, tree: t, rail: railTex() });
   await openRoad(save.road, bar); view = await loadE30(T); scene.add(view.body, shadow, ...view.wheels); for (const o of view.wheels) o.fit(0.305, ride); for (const o of [view.body, shadow, marks, ...view.wheels]) age(T, o); apply(); respawn(save.s);
-  ghost = makeGhost(T, view, E30); scene.add(ghost.car); ghost.open(save.road); if (db) ghost.online(db); await titleRun(save.road); for (const i of ['drive', 'goTT', 'goMaps', 'goShop', 'goSet']) $(i).disabled = false; requestAnimationFrame(frame); window.ka = { get car() { return car; }, get world() { return world; }, goRoad, get save() { return save; }, get sound() { return sound; }, input, R, cam, scene, view, get rp() { return rp; }, get ghost() { return ghost; }, get demo() { return demo; }, get menu() { return menu; }, run, get result() { return result; }, get intro() { return intro; }, get shop() { return shop; }, get ride() { return ride; }, get inShop() { return inShop; }, get bench() { return bench; }, revs, refit };
+  ghost = makeGhost(T, view, E30); scene.add(ghost.car); ghost.open(save.road); if (db) ghost.online(db); await titleRun(save.road); for (const i of ['drive', 'goTT', 'goMaps', 'goShop', 'goSet']) $(i).disabled = false; requestAnimationFrame(frame); window.ka = { tunes, get car() { return car; }, get world() { return world; }, goRoad, get save() { return save; }, get sound() { return sound; }, input, R, cam, scene, view, get rp() { return rp; }, get ghost() { return ghost; }, get demo() { return demo; }, get menu() { return menu; }, run, get result() { return result; }, get intro() { return intro; }, get shop() { return shop; }, get ride() { return ride; }, get inShop() { return inShop; }, get bench() { return bench; }, revs, refit };
 }
 // A run: from the start banner to the finish banner in one go. Teleporting ends it; being put back on the road does not.
 const run = { on: false, armed: false, t: 0, at: 0, split: [0, 0, 0] };
 function lapDone(t) { // a finished lap on a loop: pay up and keep driving
   const had = save.medals[save.road] || 0, p = payout(save.road, t, had, save.best); save.cr += p.pay; if (p.fresh) save.medals[save.road] = p.got; const best = !save.best || t < save.best; if (best) save.best = t; keep(); push();
-  note = { text: 'Lap ' + clock(t) + (p.got ? '  ' + MEDALS[save.road][p.got - 1].name : '') + '  +' + p.pay + ' CR', age: -2 }; }
+  note = { text: 'Lap ' + clock(t) + (p.got ? '  ' + MEDALS[save.road][p.got - 1].name : '') + '  +' + p.pay + ' CR', age: -2, medal: p.fresh, best }; }
 let lastS = 0;
 function laps(dt) { const L = world.length, s = save.s, was = lastS; lastS = s; if (run.on) { run.t += dt; run.split[run.at] += dt; const part = Math.min(2, Math.floor(s / L * 3)); if (part === run.at + 1) run.at = part; }
   if (was > L * 0.75 && s < L * 0.25) { const over = s / Math.max(3, car.speed); if (run.on && run.at === 2) { ghost.done(run.t - over, L, car, view.body.quaternion); lapDone(run.t - over); } run.on = true; run.at = 0; run.t = over; run.split = [over, 0, 0]; } else if (was < L * 0.25 && s > L * 0.75) run.on = false; }
@@ -112,7 +114,7 @@ let way = 1, gone = 0;
 function heading(r, dt) { const q = world.S[r.i], along = car.v[0] * q.tx + car.v[2] * q.tz, nose = car.R[6] * q.tx + car.R[8] * q.tz; if (Math.abs(along) < 2 || along * nose < 0) return; const w = Math.sign(along); if (w === save.way) { gone = 0; return; } gone += Math.abs(along) * dt; if (gone > 8) { save.way = w; gone = 0; } }
 function respawn(s, back) { clearResult(); away = 0; if (!back) { run.on = false; run.t = 0; run.at = 0; run.split = [0, 0, 0]; run.armed = s < 40; if (rp) rp.clear(); save.way = 1; } else if (rp) rp.cut(); way = save.way < 0 ? -1 : 1; gone = 0; const q = world.spawn(s, way); car.place(q.x, q.y, q.z, q.yaw); camYaw = q.yaw; camY = null; acc = 0; stuck = lost = 0; trail.fill(null); save.s = lastS = q.s; }
 const voiceOf = () => (ENGINES[save.fit.engine] ? ENGINES[save.fit.engine].voice : 'm20'), tuneSound = () => { if (sound) sound.fit(save.fit, ride, voiceOf(), specOf(E30, ride).idle); };
-function apply() { ride = real(); if (car) { car.auto = save.auto; car.setSetup(ride); tuneSound(); if (save.auto && car.gear < 1) car.gear = car.want = 1; } document.body.classList.toggle('auto', save.auto); if (sound) sound.volume(save.vol); size(); }
+function apply() { ride = real(); if (car) { car.auto = save.auto; car.setSetup(ride); tuneSound(); if (save.auto && car.gear < 1) car.gear = car.want = 1; } document.body.classList.toggle('auto', save.auto); if (sound) sound.volume(menu || inShop ? 0 : save.vol); tunes.volume(save.music, save.vol); size(); }
 
 /* ---------- controls: slide a thumb between buttons without lifting ---------- */
 const input = { steer: 0, gas: 0, brake: 0, hand: 0 }, ptr = new Map(), keys = new Set(), PAD = ['left', 'right', 'gas', 'brk', 'hand', 'up', 'down'];
@@ -134,7 +136,7 @@ const letGo = () => { ptr.clear(); keys.clear(); sync(); }; addEventListener('bl
 function beginIntro() { const p = car.p, yaw = Math.atan2(car.R[6], car.R[8]), r = innerWidth < innerHeight ? 6.6 : 5, at = (sg) => [p[0] + Math.sin(yaw + sg * 1.571) * r, p[1] + 0.35, p[2] + Math.cos(yaw + sg * 1.571) * r]; const n = world.nearest(p[0], p[2]), q = n && world.S[n.i], along = q ? Math.sign(q.tx * Math.sin(yaw) + q.tz * Math.cos(yaw)) : 1, clear = (sg) => world.behind(at(sg)[0], at(sg)[2]) < -1e8 && !world.blocked(at(sg), p) && !(q && (sg * along < 0 ? q.gr : q.gl)); intro = { t: 0, side: clear(-1) ? -1 : clear(1) ? 1 : -1 }; }
 function skipIntro() { if (intro && intro.t < START.go) intro.t = START.go; }
 function watch(on) { // your last drive, from the Maps page; a tap goes back to the title
-  if (going || (on && rp.seconds < 5)) return; if (on) { try { if (!sound) { sound = new Sound(); tuneSound(); } if (sound.ctx.state !== 'running') sound.ctx.resume(); } catch (e) {} }
+  if (going || (on && rp.seconds < 5)) return; if (on) { try { if (!sound) { tunes.wake(); sound = new Sound(tunes.ctx); tuneSound(); } if (sound.ctx.state !== 'running') sound.ctx.resume(); } catch (e) {} }
   curtain(() => { letGo(); wipe(); note = null; menu = !on; paused = true; document.body.classList.toggle('replay', on); document.body.classList.toggle('menu', !on); $('phone').hidden = true; $('title').hidden = on; $('hud').hidden = !on; if (on) { demo.stop(); rp.start(ride); filmT = 0; } else { rp.stop(); if (demo.n > 2) demo.start(STOCK); } if (sound) sound.volume(on ? save.vol : 0); size(); last = 0; }); }
 $('goReplay').onclick = () => watch(true); $('tapOut').onclick = () => watch(false); addEventListener('keydown', (e) => { if (rp && rp.on && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); watch(false); } });
 
@@ -146,18 +148,18 @@ function listRoads() { $('roads').replaceChildren(...Object.entries(ROADS).map((
 const page = (p) => { if (p === 'map') listRoads(); for (const q of ['map', 'set']) $('p-' + q).hidden = q !== p; $('where2').textContent = { map: 'Maps', set: 'Settings' }[p];
   if (p === 'map') { const had = save.medals[save.road] || 0; $('medals').replaceChildren(...(MEDALS[save.road] || []).map((q, i) => { const l = document.createElement('li'); [q.name + (i < had ? ' (earned)' : ''), 'under ' + q.time, (i < had ? q.again : q.first) + ' CR'].forEach((v) => { const x = document.createElement('span'); x.textContent = v; l.append(x); }); if (i < had) l.className = 'has'; return l; })); const m = (v) => (v / 1609.344).toFixed(1); $('mapName').textContent = ROADS[save.road].name; $('where').textContent = ROADS[save.road].about + ' ' + m(world.length) + (world.loop ? ' miles a lap. ' : ' miles. ') + (save.best ? 'Best time ' + Math.floor(save.best / 60) + ':' + (save.best % 60).toFixed(2).padStart(5, '0') + '. ' : 'No time set yet. ') + 'You are ' + m(save.s) + ' miles in.'; } };
 function phone(on) { // the panel over the title: maps, tuning, settings
-  $('phone').hidden = !on; if (!on) { keep(); push(); return; } $('auto').checked = save.auto; $('ghost').checked = save.ghost; $('shine').checked = save.shine; $('metric').checked = save.metric; $('vol').value = save.vol; $('wobble').value = save.wobble; $('tv').value = save.tv; const ok = rp.seconds >= 5; $('goReplay').disabled = !ok; $('goReplay').textContent = ok ? 'Watch your last drive' : 'Watch your last drive (drive first)'; }
+  $('phone').hidden = !on; if (!on) { keep(); push(); return; } $('auto').checked = save.auto; $('ghost').checked = save.ghost; $('shine').checked = save.shine; $('metric').checked = save.metric; $('vol').value = save.vol; $('music').value = save.music; $('wobble').value = save.wobble; $('tv').value = save.tv; const ok = rp.seconds >= 5; $('goReplay').disabled = !ok; $('goReplay').textContent = ok ? 'Watch your last drive' : 'Watch your last drive (drive first)'; }
 $('back').onclick = () => phone(false); addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('phone').hidden) { e.stopImmediatePropagation(); phone(false); } }, true);
 function putBack() { if (!started || paused || going || result || (intro && intro.t < START.go)) return; letGo(); respawn(save.s, 1); } // the Respawn button
 $('menuBtn').onclick = () => { if (!paused) toMenu(); }; $('respawnBtn').onclick = () => { $('respawnBtn').blur(); putBack(); };
 function again() { if (!result || going) return; $('againBtn').blur(); begin(12); }
 $('againBtn').onclick = again; addEventListener('keydown', (e) => { if (e.code === 'Enter' && !paused && !menu && result && result.age > 3.2) again(); });
 $('goStart').onclick = () => begin(12);  $('goHalf').onclick = () => begin(world.length / 2); $('goBack').onclick = () => begin();
-for (const k of ['auto', 'metric', 'ghost', 'shine']) $(k).onchange = (e) => { save[k] = e.target.checked; apply(); keep(); }; for (const k of ['wobble', 'tv']) $(k).oninput = (e) => { save[k] = +e.target.value; size(); keep(); }; $('vol').oninput = (e) => { save.vol = +e.target.value; keep(); };
+for (const k of ['auto', 'metric', 'ghost', 'shine']) $(k).onchange = (e) => { save[k] = e.target.checked; apply(); keep(); }; for (const k of ['wobble', 'tv']) $(k).oninput = (e) => { save[k] = +e.target.value; size(); keep(); }; $('vol').oninput = (e) => { save.vol = +e.target.value; tunes.volume(save.music, save.vol); keep(); }; $('music').oninput = (e) => { save.music = +e.target.value; tunes.volume(save.music, save.vol); keep(); };
 // ---- title screen: Play picks up where you left off, Time Trial starts the clock at the start banner
 let going = false;
 const curtain = (f) => { going = true; const e = $('fade'); e.classList.add('slow'); e.style.opacity = 1; setTimeout(() => { f(); setTimeout(() => { e.style.opacity = 0; setTimeout(() => { e.classList.remove('slow'); going = false; }, 260); }, 60); }, 260); };
-function begin(at) { if (going || !car) return; try { if (!sound) { sound = new Sound(); tuneSound(); } sound.volume(save.vol); if (sound.ctx.state !== 'running') sound.ctx.resume(); } catch (e) {}
+function begin(at) { if (going || !car) return; try { if (!sound) { tunes.wake(); sound = new Sound(tunes.ctx); tuneSound(); } sound.volume(save.vol); if (sound.ctx.state !== 'running') sound.ctx.resume(); } catch (e) {}
   curtain(() => { menu = false; started = true; paused = false; if (demo) demo.stop(); wipe(); document.body.classList.remove('menu'); $('phone').hidden = true; $('title').hidden = true; $('hud').hidden = false; if (at !== undefined) respawn(at === 12 && world.loop ? world.length - 90 : at); else { const w = save.way; respawn(save.s); if (w < 0) { save.way = w; respawn(save.s, 1); } } size(); last = 0; beginIntro(); }); }
 function toMenu() { if (going) return; keep(); push(); letGo(); if (sound) sound.volume(0); curtain(() => { menu = true; paused = true; intro = null; wipe(); document.body.classList.add('menu'); $('phone').hidden = true; $('hud').hidden = true; $('title').hidden = false; if (demo.n > 2) demo.start(STOCK); size(); last = 0; }); }
 const wipe = () => { for (const s of puffs) { s.life = 0; s.visible = false; } };
@@ -167,7 +169,7 @@ $('drive').onclick = () => begin(); $('goTT').onclick = () => begin(12); $('goMa
 let shop = null, inShop = false, sayT = 0, opening = false;
 const cr = (v) => Math.floor(v).toLocaleString('en-US') + ' CR', tell = (t) => { $('shopSay').textContent = t; $('shopSay').hidden = !t; sayT = t ? 3 : 0; };
 async function openShop() {
-  if (going || opening) return; opening = true; try { if (!sound) { sound = new Sound(); tuneSound(); } sound.volume(0); if (sound.ctx.state !== 'running') sound.ctx.resume(); } catch (e) {}
+  if (going || opening) return; opening = true; try { if (!sound) { tunes.wake(); sound = new Sound(tunes.ctx); tuneSound(); } sound.volume(0); if (sound.ctx.state !== 'running') sound.ctx.resume(); } catch (e) {}
   try { if (!shop) shop = await makeShop(age); } catch (e) { opening = false; phone(true); page('map'); $('where').textContent = 'The shop did not load. Check your connection and try again.'; return; }
   opening = false; if (!menu || going) return; curtain(() => { inShop = true; if (demo) demo.stop(); wipe(); ride = real(); dress(1); view.axle = [E30.front, E30.rear]; shop.hear(sound && sound.ctx, save.vol); shop.enter(view, ride); $('bench').className = ''; $('shop').classList.add('arrive'); shopShine(); $('title').hidden = true; $('shop').hidden = false; bench.open(); shopSize(); last = 0; });
 }
@@ -192,8 +194,21 @@ addEventListener('resize', shopSize);
   e.addEventListener('pointermove', (q) => { const p = pts.get(q.pointerId); if (!p) return; const dx = q.clientX - p[0], dy = q.clientY - p[1]; pts.set(q.pointerId, [q.clientX, q.clientY]); if (pts.size === 2) { const d = wide(); if (gap > 0) shop.zoom(gap / d); gap = d; return; } far += Math.hypot(dx, dy); if (far > 8) shop.turn(dx * 0.005, dy * 0.003); });
   e.addEventListener('wheel', (q) => { q.preventDefault(); shop.zoom(1 + Math.sign(q.deltaY) * 0.08); }, { passive: false }); e.addEventListener('pointercancel', (q) => pts.delete(q.pointerId));
   e.addEventListener('pointerup', (q) => { if (!pts.delete(q.pointerId) || far > 8 || pts.size || going || shop.busy) return; if (shop.arriving) { shop.skip(); return; } shop.see(shop.tap(q.clientX / innerWidth * 2 - 1, 1 - q.clientY / innerHeight * 2) ? 'spot' : 'home'); }); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { letGo(); if (started) { keep(); push(); } if (sound) sound.ctx.suspend(); } else { last = 0; if (sound) sound.ctx.resume(); } });
-document.addEventListener('pointerdown', () => { if (sound && sound.ctx.state !== 'running') sound.ctx.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { letGo(); if (started) { keep(); push(); } if (sound) sound.ctx.suspend(); tunes.hide(true); } else { last = 0; if (sound) sound.ctx.resume(); tunes.hide(false); } });
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) document.addEventListener(e, () => { tunes.wake(); if (sound && sound.ctx.state !== 'running') sound.ctx.resume(); }, true);
+// every button makes a sound: a bright one to go forward, a low one to go back, a short one to move along
+const SAY = (b) => { const id = b.id; if (id === 'revBtn') return ''; if (id === 'payNow') return 'buy'; if (['back', 'shopBack', 'shopExit', 'menuBtn', 'tapOut', 'payDrop'].includes(id)) return 'back'; if (b.matches('.card,.chip,.swatch,.undo,.x,.rims button,input') || (b.closest('#rail') && b.getAttribute('aria-pressed') === 'false')) return 'move'; return 'ok'; };
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button,input[type=checkbox]'); if (!b || b.disabled) return; const n = SAY(b); if (n) tunes.fx(n); }, true);
+{ let at = 0; document.addEventListener('input', (e) => { if (e.target.type === 'range' && performance.now() - at > 45) { at = performance.now(); tunes.fx('tick'); } }, true); }
+// what is going on right now: which song, the 3 2 1, the splits, the laps and the medals
+const heard = { t: 0, at: 0, on: false, note: null, result: null };
+function listen() {
+  tunes.want(inShop ? 'shop' : menu ? 'menu' : started || (rp && rp.on) ? 'drive' : ''); const t = intro ? intro.t : 0;
+  if (intro && !paused) { for (const [w, a] of START.words) if (w !== 'READY' && heard.t < a && t >= a) tunes.fx('beep'); if (heard.t < START.go && t >= START.go) tunes.fx('go'); } heard.t = t;
+  if (run.on && heard.on && run.at > heard.at) tunes.fx('split'); heard.on = run.on; heard.at = run.at;
+  if (note !== heard.note) { heard.note = note; if (note) tunes.fx(note.medal || note.best ? 'medal' : 'lap'); }
+  if (result !== heard.result) { heard.result = result; if (result) { if (result.medal || result.best) tunes.jingle(); else tunes.fx('lap'); } }
+}
 
 /* ---------- gauge ---------- */
 function dial(car, w) { const mph = car.speed * 2.23694;
@@ -219,7 +234,7 @@ const p1 = (y) => car.p[1] < y - 5; // fell off the mountain: put the car back o
 let lost = 0, last = 0, acc = 0, camYaw = 0, camY = null, saveT = 0; const m4 = new T.Matrix4(), qa = new T.Quaternion(), vx = new T.Vector3(), vy = new T.Vector3(), vz = new T.Vector3();
 const HELD = { steer: 0, gas: 0, brake: 0, hand: 1 }, STOP = { steer: 0, gas: 0, brake: 1, hand: 0 };
 function frame(t) {
-  requestAnimationFrame(frame); if (moving) { last = 0; return; } const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t;
+  requestAnimationFrame(frame); if (moving) { last = 0; return; } const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t; listen();
   if (inShop) { shop.step(dt); $('shop').classList.toggle('arrive', shop.arriving); $('bench').classList.toggle('on', shop.logo); revStep(dt); if (sayT > 0 && (sayT -= dt) <= 0) tell(''); show(shop.scene, shop.cam); return; }
   const F = menu ? (demo.on ? demo : null) : rp && rp.on ? rp : null;
   if (menu) { if (F) effects(dt, F.step(dt), true); title.draw({ live: !!F, fade: F ? F.fade : 1, loaded: 1, cr: save.cr }); }

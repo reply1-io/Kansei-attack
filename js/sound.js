@@ -1,7 +1,7 @@
 // The 325i's engine is the M20 synth from Art of Touge. Tires, wind and gravel are filtered noise.
 import { M20EngineSound } from './M20EngineSound.js';
 export class Sound {
-  constructor() { const A = window.AudioContext || window.webkitAudioContext; this.ctx = new A(); this.ctx.resume && this.ctx.resume(); const x = this.ctx; this.out = x.createGain(); const lim = x.createDynamicsCompressor(); this.out.connect(lim).connect(x.destination);
+  constructor(ctx) { const A = window.AudioContext || window.webkitAudioContext; this.ctx = ctx || new A(); this.ctx.resume && this.ctx.resume(); const x = this.ctx; this.out = x.createGain(); const lim = x.createDynamicsCompressor(); this.out.connect(lim).connect(x.destination);
     const b = x.createBuffer(1, x.sampleRate * 2, x.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const layer = (type, f, q) => { const s = x.createBufferSource(), fl = x.createBiquadFilter(), g = x.createGain(); s.buffer = b; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl).connect(g).connect(this.out); s.start(0, Math.random()); return { f: fl.frequency, g: g.gain }; };
     this.skid = layer('bandpass', 1000, 8); this.scrub = layer('bandpass', 420, 0.8); this.wind = layer('lowpass', 500, 0.4); this.dirt = layer('lowpass', 900, 0.5); this.thud = layer('lowpass', 180, 0.8); this.t = 0; this.parts = {}; this.load(); }
