@@ -10,7 +10,7 @@ export function gloss(m, { normal, power = '1.0', glass = '0.0', attr = '', bend
   m.onBeforeCompile = (s, r) => { if (inner) inner(s, r); for (const [k, v] of [['uEye', env.eye], ['uShine', env.amount], ['uSun', env.sun], ['uLit', env.lit], ['uLamps', env.lamps], ['uIndoor', env.indoor]]) s.uniforms[k] = v;
     s.vertexShader = attr + '\nvarying vec3 vWorld;\nvarying vec3 vFace;\nvarying vec3 vSpot;\n' + s.vertexShader.replace('#include <project_vertex>', `vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz; vFace = mat3(modelMatrix) * (${normal}); vSpot = position;\n#include <project_vertex>`);
     s.fragmentShader = `#define SOFT 2.6 // how soft the edges of the white shapes are. 1 is crisp
-#define STRENGTH 0.62
+#define STRENGTH 0.5
 uniform vec3 uEye;\nuniform float uShine;\nuniform vec3 uSun;\nuniform vec2 uLit;\nuniform vec3 uLamps[4];\nuniform float uIndoor;\nvarying vec3 vWorld;\nvarying vec3 vFace;\nvarying vec3 vSpot;
       float shape(vec2 p, vec2 h, float s) { vec2 d = abs(p) - h; s *= SOFT; return (1.0 - smoothstep(-s * 0.5, s * 0.5, d.x)) * (1.0 - smoothstep(-s * 0.5, s * 0.5, d.y)); }
       float over(float a, float b) { return 1.0 - (1.0 - a) * (1.0 - b); }\n` + s.fragmentShader.replace('#include <alphamap_fragment>', `{

@@ -65,6 +65,7 @@ export function makeHud(canvas, S, length) {
     const a = on ? '#3c4049' : '#ffffff', b = on ? '#9aa1b0' : '#7c8290'; block(a, x + 2, y + 2, w - 4, 1, q); block(a, x + 2, y + 2, 1, h - 4, q); block(b, x + 2, y + h - 3, w - 4, 1, q); block(b, x + w - 3, y + 2, 1, h - 4, q);
     const cx = x + (w >> 1), cy = y + (h >> 1);
     for (let n = 0; n < 9; n++) { const c = '#15161a'; if (i === 'left') block(c, cx - 5 + n, cy - n, 1, n * 2 + 1, q); if (i === 'right') block(c, cx + 4 - n, cy - n, 1, n * 2 + 1, q); if (i === 'up') block(c, cx - n, cy - 5 + n, n * 2 + 1, 1, q); if (i === 'down') block(c, cx - n, cy + 4 - n, n * 2 + 1, 1, q); }
+    q.save(); q.beginPath(); q.rect(x, y, w, h + 1); q.clip(); q.globalCompositeOperation = 'destination-in'; q.fillStyle = `rgba(0,0,0,${on ? 0.6 : 0.4})`; q.fillRect(x, y, w, h + 1); q.restore(); // the arrow buttons are see-through, a little less so while held
   }
   function base() { // everything that does not move
     layout(); still = document.createElement('canvas'); still.width = W; still.height = H; const q = still.getContext('2d'), n = Math.max(1, Math.floor(S.length / 900));
@@ -107,7 +108,5 @@ export function makeHud(canvas, S, length) {
     if (a > 2.5) { const n = Math.round(r.pay * Math.min(1, (a - 2.5) / 1.1)); loud('+' + n + ' CR', c, y0 + (r.medal ? 94 : 72), GOLD.slice(0, 3)); }
     if (a > 3.2) small('againBtn', el('againBtn').matches(':active'), g);
   }
-  // on tape, color runs off the right side of everything
-  function smear(k) { const c = g.canvas; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; for (const [x, a] of [[1, 0.4], [2, 0.28], [-1, 0.2]]) { g.globalAlpha = a * k; g.drawImage(c, x, 0); } g.restore(); }
-  return { size, draw(d) { draw(d); if (d.vhs) smear(d.vhs); }, get wide() { return wide; }, redo() { still = null; } };
+  return { size, draw, get wide() { return wide; }, redo() { still = null; } };
 }

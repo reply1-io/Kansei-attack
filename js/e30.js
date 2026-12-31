@@ -36,14 +36,14 @@ export async function loadE30(T) {
       float lod = floor(max(0.0, log2(max(length(dFdx(vP)), length(dFdy(vP))) * 67.0) + 0.3));
       vec3 nn = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); // doubled faces that point inward get the same paint and light as the outside
       if (abs(vP.x) < 0.45 && abs(nn.x) > 0.5) nn = vec3(0.0, 1.0, 0.0); // slivers in the middle of the car that face sideways: treat them as part of the top
-      float lit = 0.6 + 0.4 * max(0.0, dot(nn, vec3(0.35, 0.83, 0.43))) + 0.05 * nn.y;
+      float lit = 0.5 + 0.5 * max(0.0, dot(nn, vec3(0.35, 0.83, 0.43))) + 0.05 * nn.y - 0.16 * smoothstep(0.62, 0.2, vP.y);
       ${VIEWS.map((q, i) => `float w${i} = pow(max(0.0, dot(nn, vec3(${q.n.map((k) => k.toFixed(1)).join(', ')}))), 10.0);`).join('\n')}
       float ws = w0 + w1 + w2 + w3 + w4;
       vec3 pc = vec3(0.0), raw = vec3(0.0); { vec3 c, m, k; ${VIEWS.map((q, i) => `if (w${i} > 0.004) { c = ${at(q, 'uPaint')}; m = ${at(q, 'uMask')}; raw += w${i} * c; k = mix(c, c * uTint, m.r); if (uHas > 0.5) { vec4 l = ${at(q, 'uLiv').replace(/\.rgb$/, '')}; if (l.a > 0.8) k = mix(k, c * l.rgb * 1.08, m.r); else if (l.a > 0.3) k = mix(k, l.rgb * 0.9, m.g); } pc += w${i} * k; body += w${i} * m.r; glass += w${i} * m.g; }`).join('\n')} }
       if (ws > 1e-4) { pc /= ws; raw /= ws; body /= ws; glass /= ws; } else pc = raw = vec3(0.06);
       float red = (1.0 - body) * smoothstep(1.7, 2.6, raw.r / max(raw.g, 0.02)) * smoothstep(0.22, 0.4, raw.r) * step(0.5, w4) * step(0.62, vP.y); // the red of the tail lamps
       float well = step(abs(vP.x), 0.70) * step(min(distance(vP.yz, vec2(0.3, ${d.wheels.fz.toFixed(3)})), distance(vP.yz, vec2(0.3, ${d.wheels.rz.toFixed(3)}))), 0.42); // inside the wheel wells is dark
-      diffuseColor.rgb = well < 0.5 ? mix(pc * lit * uShade, vec3(1.0, 0.16, 0.08) * (0.55 + pc.r), red * uBrake) : vec3(0.045);`);
+      diffuseColor.rgb = well < 0.5 ? mix(pc * lit * uShade, vec3(1.0, 0.16, 0.08) * (0.55 + pc.r), red * max(uBrake, 0.3)) : vec3(0.045);`);
   };
   const bulge = 'rn + abs(rn.x) * vec3(0.0, (position.y - 0.62) * 0.95, position.z * 0.2) + abs(rn.y) * vec3(position.x * 0.95, 0.0, position.z * 0.24) + abs(rn.z) * vec3(position.x * 0.55, (position.y - 0.62) * 0.8, 0.0)';
   for (const m of [mat, calm]) gloss(m, { attr: 'attribute vec3 rn;', normal: bulge, power: 'mix(mix(0.22, 1.0, body), 0.85, glass)', glass: 'glass', along: 'spot.z' });
