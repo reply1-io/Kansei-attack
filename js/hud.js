@@ -107,5 +107,7 @@ export function makeHud(canvas, S, length) {
     if (a > 2.5) { const n = Math.round(r.pay * Math.min(1, (a - 2.5) / 1.1)); loud('+' + n + ' CR', c, y0 + (r.medal ? 94 : 72), GOLD.slice(0, 3)); }
     if (a > 3.2) small('againBtn', el('againBtn').matches(':active'), g);
   }
-  return { size, draw, get wide() { return wide; }, redo() { still = null; } };
+  // on tape, color runs off the right side of everything
+  function smear(k) { const c = g.canvas; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; for (const [x, a] of [[1, 0.4], [2, 0.28], [-1, 0.2]]) { g.globalAlpha = a * k; g.drawImage(c, x, 0); } g.restore(); }
+  return { size, draw(d) { draw(d); if (d.vhs) smear(d.vhs); }, get wide() { return wide; }, redo() { still = null; } };
 }
