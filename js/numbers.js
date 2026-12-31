@@ -87,3 +87,15 @@ export function payout(road, t, had, old) {
 }
 // the medal to chase right now: the next one you do not have, or the best one still possible
 export function chase(road, t, had) { const list = MEDALS[road] || []; let i = Math.min(had, list.length - 1); while (i >= 0 && t >= seconds(list[i].time)) i--; return i < 0 ? null : { name: list[i].name, t: seconds(list[i].time), i }; }
+
+// Your car's class in the tuning shop. The score is pounds per horsepower (lower is faster), and good parts lower it a little more.
+//   under: the car is in this class when its score is under this number. The first one that fits wins
+export const CLASSES = [
+  { name: 'S', under: 5.5, color: '#e04a3a' },
+  { name: 'A', under: 8, color: '#f08a24' },
+  { name: 'B', under: 10.5, color: '#3f6df0' },
+  { name: 'C', under: 13.5, color: '#3fae5a' },
+  { name: 'D', under: Infinity, color: '#a9b0b8' },
+];
+// How much each part takes off the score. 0.08 is 8 percent
+export const CLASS_PARTS = { stickyTires: 0.08, semiSlicks: 0.07, coilovers: 0.04, swayBars: 0.01, brakes: 0.02, trackWing: 0.03 };

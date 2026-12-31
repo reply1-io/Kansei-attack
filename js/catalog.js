@@ -16,7 +16,6 @@ export const OPTIONS = {
   // ---- engine
   engine: [['m20', 'M20B25', 0, 'The 325i\'s own straight six.'], ['s14', 'S14B23', 8000, 'From the BMW M3 (E30). Four cylinders that love to rev.'], ['k20', 'K20A', 9000, 'From the Honda Integra Type R. Light, and screams to 8,400.'], ['1jz', '1JZ-GTE', 14000, 'From the Toyota Chaser. Factory turbo, huge torque in the middle.'], ['s50', 'S50B32', 16000, 'From the BMW E36 M3 Evolution. Torque everywhere.'], ['s54', 'S54B32', 20000, 'From the BMW E46 M3. A throttle body per cylinder and an 8,000 redline.'], ['f129', 'Tipo F129', 30000, 'From the Ferrari F355. A flat-plane V8. Yes, really.']],
   intake: [['stock', 'Stock airbox', 0, 'Quiet factory airbox and paper filter.'], ['pod', 'Pod filter', 120, 'Open cone filter. A little more up top and an audible gulp of air.'], ['itb', 'ITBs', 2800, 'Individual throttle bodies. About 15 more hp and a deep howl.']],
-  bore: [['stock', 'Stock bore', 0, 'The size it left the factory.'], ['big', 'Big bore, +1 liter', 4500, 'A lot more torque everywhere, a bit less of it at the top, and a deeper note.']],
   cams: [['stock', 'Stock cams', 0, 'A smooth idle and torque from low down.'], ['street', 'Street cams', 900, 'About 8% more power up top for a little torque lost low down.'], ['track', 'Track cams', 1900, 'About 16% more power up top. Soft low down, and a lumpy idle.']],
   internals: [['stock', 'Stock internals', 0, 'Fine as it comes, but boost would break it.'], ['forged', 'Forged internals', 2500, 'Forged pistons and rods. You need these before a turbo.']],
   turbo: [['none', 'None', 0, 'Smooth and predictable.'], ['small', 'Small turbo', 3500, 'Spools early. About 45% more torque, with gentle lag.'], ['big', 'Big turbo', 5500, 'Nothing below 4,000 rpm, then it doubles the torque.'], ['super', 'Supercharger', 4800, 'No lag. About 35% more torque all the way round.']],
@@ -24,7 +23,6 @@ export const OPTIONS = {
   exhaust: [['stock', 'Stock', 0, 'Quiet, with the odd pop when you lift off.'], ['street', 'Street', 650, 'Deeper tone, crackles on shifts and lift-off.'], ['race', 'Race', 1100, 'Straight-through race pipe. The loudest one.']],
   diff: [['lsd', 'Limited slip', 0, 'What the 325i came with. Keeps both rears driving.'], ['open', 'Open', 150, 'The inside rear spins up out of tight corners.'], ['welded', 'Welded', 250, 'Both rears locked together. Snaps into slides and holds them.']],
   gearbox: [['stock', 'Stock manual', 0, 'Getrag 5 speed.'], ['close', 'Close ratio', 1600, 'Gears packed together. Stays in the power, runs out of speed sooner.'], ['seq', 'Sequential', 5000, 'Every shift takes about a third of the time.']],
-  ecu: [['stock', 'Stock ECU', 0, 'The factory map.'], ['tuned', 'Tuned ECU', 1800, 'Raise the rev limit, set the limiter, and set the pops and flames.']],
   // ---- the outside
   booth: [[0, 'Factory white', 0, ''], [1, 'Custom paint', 1000, '']],
   front: [['stock', 'Stock', 0, ''], ['late', 'Late model', 450, ''], ['euro', 'Euro', 400, ''], ['front', 'Custom', 520, '']],
@@ -39,7 +37,7 @@ export const OPTIONS = {
   banner: [['none', 'None', 0, ''], ['dark', 'Dark', 0, ''], ['white', 'White', 0, '']],
 };
 // What each group is called on your parts list
-export const KIND = { stickyTires: 'Tires', wheels: 'Wheels', coilovers: 'Suspension', swayBars: 'Sway bars', strutF: 'Front strut bar', strutR: 'Rear strut bar', brakes: 'Brakes', handbrake: 'Handbrake', angle: 'Steering angle', engine: 'Engine swap', intake: 'Intake', bore: 'Bore', cams: 'Cams', internals: 'Internals', turbo: 'Boost', bov: 'Lift-off', exhaust: 'Exhaust', diff: 'Differential', gearbox: 'Gearbox', ecu: 'ECU', booth: 'Paint', front: 'Front bumper', lip: 'Front lip', side: 'Side skirts', rear: 'Rear bumper', flares: 'Widebody', wing: 'Wing', tow: 'Tow hook', pins: 'Hood pins', numbers: 'Number boards', banner: 'Screen banner' };
+export const KIND = { stickyTires: 'Tires', wheels: 'Wheels', coilovers: 'Suspension', swayBars: 'Sway bars', strutF: 'Front strut bar', strutR: 'Rear strut bar', brakes: 'Brakes', handbrake: 'Handbrake', angle: 'Steering angle', engine: 'Engine swap', intake: 'Intake', cams: 'Cams', internals: 'Internals', turbo: 'Boost', bov: 'Lift-off', exhaust: 'Exhaust', diff: 'Differential', gearbox: 'Gearbox', booth: 'Paint', front: 'Front bumper', lip: 'Front lip', side: 'Side skirts', rear: 'Rear bumper', flares: 'Widebody', wing: 'Wing', tow: 'Tow hook', pins: 'Hood pins', numbers: 'Number boards', banner: 'Screen banner' };
 // Downforce in pounds at 100 mph, and how much lift you get for each bit of drag. Same numbers as Art of Touge.
 export const AERO = { sportWing: { lb: 50, end: 'rear', ld: 6 }, mtech2Wing: { lb: 90, end: 'rear', ld: 7 }, track: { lb: 300, end: 'rear', ld: 9 } };
 export const FLARE_DRAG = 0.04;
@@ -53,7 +51,6 @@ export const ENGINES = {
   f129: { hp: 375, voice: 'f129', kg: 170, inertia: 0.14, idle: 1045, limiter: 8600, torque: [[0, 140], [1000, 200], [2000, 250], [3000, 290], [4000, 320], [5000, 345], [6000, 363], [7000, 355], [7500, 345], [8250, 323], [8600, 305], [9000, 270]], liters: 3.5 },
 };
 export const STOCK_ENGINE_KG = 175;
-export const REV_MAX = 1750; // the most a tuned ECU can raise the limiter
 export const STRIPES = [['twin', 'Twin stripes'], ['center', 'Center stripe'], ['side', 'Side stripe']], PANELS = [['roof', 'Roof'], ['hood', 'Hood'], ['lower', 'Lower body']];
 
 export const FIT0 = Object.fromEntries(Object.entries(OPTIONS).map(([k, l]) => [k, l[0][0]]));
@@ -61,3 +58,5 @@ export const option = (k, v) => OPTIONS[k].find((o) => String(o[0]) === String(v
 export const price = (k, v) => { const o = option(k, v); return o ? o[2] : 0; };
 export const owns = (save, k, v) => price(k, v) === 0 || !!save.own[k + '_' + v];
 export const cart = (save) => Object.keys(OPTIONS).filter((k) => !owns(save, k, save.fit[k])).map((k) => ({ key: k, value: save.fit[k], price: price(k, save.fit[k]) }));
+// Parts the shop no longer sells. Anyone who had bought one gets this much CR back when their save loads
+export const REFUND = { bore_big: 4500, ecu_tuned: 1800 };
