@@ -172,7 +172,7 @@ export class Car {
     const I = c.wheelInertia, abs = (h) => (spd > 3 && h.slipX * Math.sign(fwd) < -0.13 * spd ? 0.15 : 1);
     for (let i = 0; i < 4; i++) { const h = W[i]; h.om += (C[i].tq || 0) * dt / I; }
     if (this.shiftT > 0) { this.shiftT -= dt; if (this.shiftT < (S.gearbox ? 0.042 : 0.12)) this.gear = this.want; }
-    const gr = this.ratio(this.gear), rpm = this.rpm; if (rpm > c.limiter) this.cut = true; else if (rpm < c.resume) this.cut = false;
+    const gr = this.hold ? 0 : this.ratio(this.gear), rpm = this.rpm; /* hold: clutch in on the start line, so the engine revs freely */ if (rpm > c.limiter) this.cut = true; else if (rpm < c.resume) this.cut = false;
     const shifting = this.shiftT > 0; let thr = this.cut || shifting ? 0 : this.gas; thr = Math.max(thr, clamp((c.idle - rpm) / 150, 0, 1) * 0.5); this.load = thr;
     const fr = c.friction + c.frictionPerRpm * rpm; let tq = torqueAt(c.torque, rpm); if (c.boost) { const want = (this.cut ? 0.6 : thr) * boostAt(c.boost, rpm); this.boost += (want - this.boost) * Math.min(1, dt / (want > this.boost ? c.boost.lag : 0.12)); tq *= 1 + c.boost.gain * this.boost; } else this.boost = 0; this.eng += (thr * tq - (1 - thr) * fr) * dt / c.engineInertia;
     if (gr && !shifting) {
