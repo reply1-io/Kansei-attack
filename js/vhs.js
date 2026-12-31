@@ -11,9 +11,9 @@ export const VHS = {
     const vec3 Y = vec3(0.299, 0.587, 0.114); vec3 mid = texture2D(t, u).rgb, a = texture2D(t, u - d * 0.7).rgb, b = texture2D(t, u + d * 0.7).rgb;
     float y = dot(mid * 0.5 + (a + b) * 0.25, Y); y += (dot(mid, Y) - dot(texture2D(t, u - d * 1.8).rgb, Y)) * 0.22; // a little soft, then the bright halo a tape deck adds to edges
     vec3 c = vec3(0.0); for (int i = 0; i < 7; i++) c += texture2D(t, u + d * (1.0 - float(i) * 1.5)).rgb; c /= 7.0; vec3 hue = c - dot(c, Y); // color is smeared wide and lands late
-    hue += vec3(0.035, -0.012, 0.03) * (rnd(vec2(row * 0.25, tick)) - 0.5) * 2.0;
+    hue += vec3(0.018, -0.006, 0.015) * (rnd(vec2(row * 0.25, tick)) - 0.5) * 2.0;
     vec3 o = vec3(y) + hue * (1.12 - 0.7 * near); o = o * 1.04 + vec3(0.034, 0.028, 0.042); // blacks never go fully black
-    vec2 g = floor(gl_FragCoord.xy / max(1.0, big)); o += (rnd(g + tick * 17.0) - 0.5) * (0.075 + 0.16 * near + 0.2 * foot);
+    vec2 g = floor(gl_FragCoord.xy / max(1.0, big)); o += (rnd(g + tick * 17.0) - 0.5) * (0.022 + 0.12 * near + 0.14 * foot);
     float streak = step(0.985 - 0.09 * near - 0.05 * foot, rnd(vec2(floor(v.x * 26.0 + rnd(vec2(row, tick)) * 26.0), row + tick * 3.0))) * (near * 0.6 + foot * 0.4); o = mix(o, vec3(0.93, 0.95, 1.0), streak);
     return mix(mid, o, vhs);
   }`,
@@ -22,7 +22,7 @@ export class Tape {
   constructor(u) {
     this.u = u; this.amount = -1; this.next = 0; this.y = -1; this.wait = 5; this.last = 0; this.hop = 0; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const el = this.el = document.createElement('div'); el.id = 'vhs'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i><b></b><u></u>'; document.body.append(el); [this.grain, this.bar, this.lines] = el.children;
-    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() < 0.5 ? 0 : 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = Math.random() * 34; } g.putImageData(d, 0, 0); this.grain.style.backgroundImage = `url(${c.toDataURL()})`;
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() < 0.5 ? 0 : 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = Math.random() * 9; } g.putImageData(d, 0, 0); this.grain.style.backgroundImage = `url(${c.toDataURL()})`;
     g.clearRect(0, 0, 128, 128); for (let i = 0; i < 90; i++) { const y = 64 + (Math.random() + Math.random() + Math.random() - 1.5) * 60; g.fillStyle = `rgba(235,240,255,${0.15 + Math.random() * 0.5})`; g.fillRect(Math.random() * 128 | 0, y | 0, 3 + Math.random() * 14 | 0, 1); } this.bar.style.backgroundImage = `url(${c.toDataURL()})`;
   }
   step(amount, big) {
