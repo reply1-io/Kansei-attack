@@ -54,7 +54,7 @@ scene.fog = new T.Fog('#d3dce1', 90, FAR);
 // the last step: old consoles only had 32 steps of each color, and hid the jumps with a fine checker
 // The picture: shapes are drawn at full sharpness with smooth edges. Only the textures painted on them are pixelated.
 // ROWS: how many rows of dots the 3D picture may use, sharpest first. If the phone cannot keep up, the game steps down by itself
-const ROWS = [1080, 860, 680, 540]; let crisp = 0;
+const ROWS = [480, 420, 360]; /* the whole picture is drawn this many lines tall and stretched smoothly, for the soft look of an old console */ let crisp = 0;
 const film = { rt: new T.WebGLRenderTarget(4, 4, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, samples: 4 }), scene: new T.Scene(), cam: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
 film.look = new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: film.rt.texture }, tv: { value: 0 }, px: { value: new T.Vector2(1, 1) } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `varying vec2 v; uniform sampler2D t; uniform float tv; uniform vec2 px;
   void main() { vec3 c = texture2D(t, v).rgb;
@@ -239,9 +239,10 @@ const p1 = (y) => car.p[1] < y - 5; // fell off the mountain: put the car back o
 let lost = 0, last = 0, acc = 0, camYaw = 0, camY = null, saveT = 0; const m4 = new T.Matrix4(), qa = new T.Quaternion(), vx = new T.Vector3(), vy = new T.Vector3(), vz = new T.Vector3();
 const HELD = { steer: 0, gas: 0, brake: 0, hand: 1 }, STOP = { steer: 0, gas: 0, brake: 1, hand: 0 };
 // keep it smooth: if a couple of seconds run slow, draw fewer dots
-const slow = { t: 0, n: 0 }; function pace(dt) { if (!dt || dt > 0.09 || document.hidden) return; slow.t += dt; slow.n++; if (slow.t < 2.5) return; const fps = slow.n / slow.t; slow.t = slow.n = 0; if (fps < 44 && crisp < ROWS.length - 1) { crisp++; size(); } }
+const slow = { t: 0, n: 0 }; function pace(dt) { if (!dt || dt > 0.09 || document.hidden) return; slow.t += dt; slow.n++; if (slow.t < 2.5) return; const fps = slow.n / slow.t; slow.t = slow.n = 0; if (fps < 24 && crisp < ROWS.length - 1) { crisp++; size(); } }
+const BEAT = 1000 / 30; // the picture moves 30 times a second, like the consoles did. The driving itself still runs 240 times a second
 function frame(t) {
-  requestAnimationFrame(frame); if (moving) { last = 0; return; } const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t; listen(); pace(dt);
+  requestAnimationFrame(frame); if (moving) { last = 0; return; } if (last && t >= last && t - last < BEAT - 6) { listen(); return; } const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t; listen(); pace(dt);
   if (inShop) { shop.step(dt); $('shop').classList.toggle('arrive', shop.arriving); $('bench').classList.toggle('on', shop.logo); revStep(dt); if (sayT > 0 && (sayT -= dt) <= 0) tell(''); show(shop.scene, shop.cam); return; }
   const F = menu ? (demo.on ? demo : null) : rp && rp.on ? rp : null;
   if (menu) { if (F) effects(dt, F.step(dt), true); title.draw({ live: !!F, fade: F ? F.fade : 1, loaded: 1, cr: save.cr }); }
@@ -256,7 +257,7 @@ function frame(t) {
   const gr = world.ground(p[0], p[2]); vy.set(...gr.n); vz.set(M[6], M[7], M[8]).addScaledVector(vy, -vz.dot(vy)).normalize(); vx.crossVectors(vy, vz); m4.makeBasis(vx, vz.clone().negate(), vy); shadow.quaternion.setFromRotationMatrix(m4); shadow.position.set(p[0] + gr.n[0] * 0.06 - M[6] * 0.16, gr.y + 0.06 - M[7] * 0.16, p[2] + gr.n[2] * 0.06 - M[8] * 0.16);
   // locked chase camera: stays behind the car, easing a touch so slides and body roll are easy to read
   const yaw = Math.atan2(M[6], M[8]) + clamp(C.slide, -0.9, 0.9) * 0.4; // look partly where the car is going, so you can see its angle
-  let d = yaw - camYaw; d -= Math.round(d / 6.28318) * 6.28318; camYaw += d * (dt ? 1 - Math.exp(-dt * 7) : 1); const pitch = Math.asin(clamp(M[7], -1, 1)), sx = Math.sin(camYaw), cz = Math.cos(camYaw); if (camY === null) camY = p[1]; camY += (p[1] - camY) * (dt ? 1 - Math.exp(-dt * 14) : 1);
+  let d = yaw - camYaw; d -= Math.round(d / 6.28318) * 6.28318; camYaw += d * (dt ? 1 - Math.exp(-dt * 5.2) : 1); const pitch = Math.asin(clamp(M[7], -1, 1)), sx = Math.sin(camYaw), cz = Math.cos(camYaw); if (camY === null) camY = p[1]; camY += (p[1] - camY) * (dt ? 1 - Math.exp(-dt * 14) : 1);
   const back = innerWidth < innerHeight ? 6.4 : 5.5, cx = p[0] - sx * back, cc = p[2] - cz * back; let cy = camY + 1.45 - Math.sin(pitch) * back * 0.75; const floor = world.height(cx, cc) + 0.7; if (floor > cy) cy = floor; const look = [p[0] + sx * 3.5, camY + 0.55 + Math.sin(pitch) * 3.5, p[2] + cz * 3.5]; cam.position.set(cx, cy, cc); cam.lookAt(...look);
   if (menu && F) { const w = innerWidth, h = innerHeight, q = title.css; F.camera(cam, dt, false); cam.fov = 2 * Math.atan(Math.tan(cam.fov / 114.592) * h / q[3]) * 57.2958; cam.setViewOffset(w, h, w / 2 - q[0] - q[2] / 2, h / 2 - q[1] - q[3] / 2, w, h); } // aim the picture at the title's window
   else if (F) { cam.clearViewOffset(); rp.camera(cam, dt, innerWidth < innerHeight); } else if (intro) introCamera(cam, intro.t, p, Math.atan2(M[6], M[8]), intro.side, { at: [cx, cy, cc], look }, innerWidth < innerHeight);

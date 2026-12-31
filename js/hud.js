@@ -8,7 +8,7 @@ const TINT = { Bronze: ['#ffe0bc', '#f0b47c', '#dc9050', '#c07038'], Silver: ['#
 export const clock = (t) => { if (!(t > 0)) return "0'00\"00"; const c = Math.floor(t * 100); return Math.floor(c / 6000) + "'" + String(Math.floor(c / 100) % 60).padStart(2, '0') + '"' + String(c % 100).padStart(2, '0'); };
 
 export function makeHud(canvas, S, length) {
-  const g = canvas.getContext('2d'), img = new Image(); let W = 0, H = 0, wide = false, still = null, ready = false; const ink = new Map();
+  const small0 = document.createElement('canvas'), g = small0.getContext('2d'), out = canvas.getContext('2d'), img = new Image(); let W = 0, H = 0, wide = false, still = null, ready = false; const ink = new Map();
   const art = new Image(); art.onload = () => { still = null; }; art.src = 'tex/ui.png'; img.onload = () => { ready = true; still = null; }; img.src = 'tex/type.png'; const big = new Image(); big.src = 'tex/words.png';
   const block = (c, x, y, w = 1, h = 1, q = g) => { q.fillStyle = c; q.fillRect(x | 0, y | 0, w, h); };
   // letters in a run of colors from top to bottom
@@ -76,7 +76,7 @@ export function makeHud(canvas, S, length) {
     for (let i = r < 32 ? 1 : 0; i <= face / 1000; i += r < 32 || face > 8000 ? 2 : 1) { const p = pt(A(i * 1000), r - 11); text(String(i), p[0], p[1] - 7, [BONE], { on: q, mid: 1, ring: 1 }); }
     L.gear = [L.mid[0] - 34, L.mid[1]]; plate(...L.gear, 25, 28, q); for (const i of PADS) pad(i, false, q); if (!L.film) for (const i of TOPS) if (i !== 'againBtn') small(i, false, q);
   }
-  function size(w, h) { canvas.width = W = w; canvas.height = H = h; wide = w > h; still = null; }
+  function size(w, h) { small0.width = W = w; small0.height = H = h; canvas.width = w * 2; canvas.height = h * 2; wide = w > h; still = null; }
   function draw(d) { if (d.limit && d.limit - 200 !== red) { red = d.limit - 200; face = Math.max(7000, Math.ceil((d.limit - 50) / 1000) * 1000); still = null; } // d: rpm, gear, auto, speed, unit run {on, armed, t, split}, best, s, x, z, yaw
     if (!ready || !W) return; if (!still) base(); g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, H); g.drawImage(still, 0, 0);
     if (L.film) { if (d.t % 1.2 < 0.8) text('REPLAY', L.top[0], L.mid[1] + 6, [RED]); text('Tap to go back', W - L.top[0], H - 18, [BONE], { right: 1 }); } else {
@@ -108,5 +108,5 @@ export function makeHud(canvas, S, length) {
     if (a > 2.5) { const n = Math.round(r.pay * Math.min(1, (a - 2.5) / 1.1)); loud('+' + n + ' CR', c, y0 + (r.medal ? 94 : 72), GOLD.slice(0, 3)); }
     if (a > 3.2) small('againBtn', el('againBtn').matches(':active'), g);
   }
-  return { size, draw, get wide() { return wide; }, redo() { still = null; } };
+  return { size, draw(d) { draw(d); if (!W) return; out.imageSmoothingEnabled = false; out.clearRect(0, 0, W * 2, H * 2); out.drawImage(small0, 0, 0, W * 2, H * 2); }, /* doubled with hard pixels, then stretched softly to match the picture behind it */ get wide() { return wide; }, redo() { still = null; } };
 }
