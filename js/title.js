@@ -1,0 +1,27 @@
+// The title screen. The player drew it; this puts it together pixel by pixel, with the real game running in the window.
+const A = {"flag":[0,0,432,480],"shop":[0,481,80,54],"shopOn":[81,481,80,54],"play":[162,481,154,46],"playOn":[317,481,154,46],"playWait":[0,536,154,46],"maps":[155,536,86,46],"mapsOn":[242,536,86,46],"logo":[329,536,152,45],"set":[0,583,84,38],"setOn":[85,583,84,38],"tt":[170,583,76,30],"ttOn":[247,583,76,30],"cr":[324,583,36,20],"d0":[361,583,14,19],"d1":[376,583,13,19],"d2":[390,583,14,19],"d3":[405,583,14,19],"d4":[420,583,14,19],"d5":[435,583,14,19],"d6":[450,583,14,19],"d7":[465,583,14,19],"d8":[480,583,14,19],"d9":[495,583,14,19],"name":[0,622,211,19],"jp":[212,622,243,19],"jpS":[0,642,228,19],"wait":[229,642,91,11]};
+// the gold credits counter, for other screens
+export function makeMoney(canvas) { const g = canvas.getContext('2d'), img = new Image(); let v = 0; const draw = () => { canvas.width = 150; canvas.height = 21; const one = (n, x, y) => { const a = A[n]; g.drawImage(img, a[0], a[1], a[2], a[3], x, y, a[2], a[3]); }; one('cr', 0, 0); [...String(Math.min(9999999, Math.floor(v)))].forEach((c, i) => one('d' + c, 40 + i * 13, 1)); canvas.setAttribute('aria-label', Math.floor(v).toLocaleString('en-US') + ' CR'); }; img.onload = draw; img.src = 'tex/title.png'; return (n) => { if (n !== v || !canvas.width) { v = n; if (img.complete) draw(); } }; }
+export function makeTitle(canvas, el) { // el: the buttons people actually touch, laid over the drawing
+  const g = canvas.getContext('2d'), img = new Image(); let W = 0, H = 0, L = null, ready = false; img.onload = () => { ready = true; }; img.src = 'tex/title.png';
+  const put = (n, x, y) => { const a = A[n]; g.drawImage(img, a[0], a[1], a[2], a[3], Math.round(x), Math.round(y), a[2], a[3]); }, box = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  const on = (e) => e.matches(':active') || e.matches(':focus-visible') || (matchMedia('(hover:hover)').matches && e.matches(':hover'));
+  function size(w, h) {
+    canvas.width = W = w; canvas.height = H = h; const wide = w > h, mid = (n, a, b) => a + (b - a - A[n][2]) / 2;
+    if (wide) { const P = 170, y = Math.round((h - 240) / 2), x0 = P + 6, x1 = w - 8; L = { wide, panel: [0, 0, P, h], win: [x0, 25 + y, x1 - x0, 190], cr: [24, 3 + y], jp: [mid('jp', x0, x1), 4 + y], name: [mid('name', x0, x1), 219 + y], play: [8, 32 + y], logo: [9, 86 + y], tt: [9, 140 + y], maps: [4, 188 + y], shop: [86, 132 + y], set: [84, 195 + y] }; }
+    else { const roomy = h >= 462, s = Math.max(0, h - (roomy ? 462 : 408)) / 6, wh = 146, y0 = 48 + s, y1 = y0 + wh + 26 + s, y2 = y1 + 52 + s, y3 = y2 + (roomy ? 54 + s : 0); L = { wide, panel: [0, 0, w, h], win: [8, y0, w - 16, wh], cr: [mid('cr', 0, w) - 34, 4 + s * 0.4], jp: [mid('jpS', 0, w), y0 - 20], name: [mid('name', 0, w), y0 + wh + 4], play: [mid('play', 0, w), y1], logo: roomy ? [mid('logo', 0, w), y2] : null, tt: [18, y3 + 10], maps: [12, y3 + 56], shop: [w - 104, y3 + 1], set: [w - 104, y3 + 62] }; }
+    const b = canvas.getBoundingClientRect(), k = (b.width || innerWidth) / w; for (const n of ['play', 'tt', 'maps', 'shop', 'set']) { const a = A[n], q = el[n].style, [x, y] = L[n]; q.left = b.left + x * k + 'px'; q.top = b.top + y * k + 'px'; q.width = a[2] * k + 'px'; q.height = a[3] * k + 'px'; }
+    L.css = [b.left + L.win[0] * k, b.top + L.win[1] * k, L.win[2] * k, L.win[3] * k];
+  }
+  function draw(d) { // d: loaded 0 to 1, live, fade, cr
+    if (!ready || !L) return; g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, H); const [wx, wy, ww, wh] = L.win.map(Math.round), f = A.flag;
+    box('#0e0e10', 0, 0, W, H); for (let x = L.panel[0]; x < L.panel[2]; x += f[2]) for (let y = 0; y < H; y += f[3]) { const w = Math.min(f[2], L.panel[2] - x), h = Math.min(f[3], H - y); g.drawImage(img, f[0], f[1], w, h, x, y, w, h); }
+    if (L.wide) { box('#08080a', L.panel[2], 0, 2, H); box('#3a3c42', L.panel[2] + 2, 0, 1, H); box('#08080a', 0, L.cr[1] + 22, L.panel[2], 2); box('#3a3c42', 0, L.cr[1] + 24, L.panel[2], 1); }
+    box('#08080a', wx - 3, wy - 3, ww + 6, wh + 6); box('#7c8290', wx - 2, wy - 2, ww + 4, wh + 4); box('#dfe3f0', wx - 2, wy - 2, ww + 3, 1); box('#dfe3f0', wx - 2, wy - 2, 1, wh + 3); box('#08080a', wx - 1, wy - 1, ww + 2, wh + 2);
+    if (d.live) { g.clearRect(wx, wy, ww, wh); if (d.fade < 1) box('rgba(0,0,0,' + (1 - d.fade) + ')', wx, wy, ww, wh); }
+    else { const x = Math.round(wx + (ww - 124) / 2), y = Math.round(wy + wh / 2); put('wait', wx + (ww - A.wait[2]) / 2, y - 16); box('#dfe3f0', x, y, 124, 9); box('#08080a', x + 1, y + 1, 122, 7); for (let i = 0; i < Math.floor(d.loaded * 20); i++) box(i % 2 ? '#f0a03c' : '#ffc848', x + 2 + i * 6, y + 2, 5, 5); }
+    put(L.wide ? 'jp' : 'jpS', ...L.jp); put('name', ...L.name); if (L.logo) put('logo', ...L.logo); put('cr', ...L.cr); [...String(Math.min(9999999, Math.floor(d.cr)))].forEach((c, i) => put('d' + c, L.cr[0] + 41 + i * 13, L.cr[1] + 1));
+    for (const n of ['play', 'tt', 'maps', 'shop', 'set']) { const e = el[n], hot = !e.disabled && on(e), dy = !e.disabled && e.matches(':active') ? 1 : 0; g.globalAlpha = e.disabled && n !== 'play' ? 0.45 : 1; put(n === 'play' && e.disabled ? 'playWait' : hot ? n + 'On' : n, L[n][0], L[n][1] + dy); } g.globalAlpha = 1;
+  }
+  return { size, draw, get css() { return L && L.css; } };
+}

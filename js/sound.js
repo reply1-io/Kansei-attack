@@ -1,0 +1,18 @@
+// The 325i's engine is the M20 synth from Art of Touge. Tires, wind and gravel are filtered noise.
+import { M20EngineSound } from './M20EngineSound.js';
+export class Sound {
+  constructor() { const A = window.AudioContext || window.webkitAudioContext; this.ctx = new A(); this.ctx.resume && this.ctx.resume(); const x = this.ctx; this.out = x.createGain(); const lim = x.createDynamicsCompressor(); this.out.connect(lim).connect(x.destination);
+    const b = x.createBuffer(1, x.sampleRate * 2, x.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const layer = (type, f, q) => { const s = x.createBufferSource(), fl = x.createBiquadFilter(), g = x.createGain(); s.buffer = b; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl).connect(g).connect(this.out); s.start(0, Math.random()); return { f: fl.frequency, g: g.gain }; };
+    this.skid = layer('bandpass', 1000, 8); this.scrub = layer('bandpass', 420, 0.8); this.wind = layer('lowpass', 500, 0.4); this.dirt = layer('lowpass', 900, 0.5); this.thud = layer('lowpass', 180, 0.8); this.t = 0; this.parts = {}; this.load(); }
+  // which parts change the sound. m: the fitted parts, s: the setup
+  fit(m, s, voice, idle) { this.parts = { exhaust: m.exhaust, intake: m.intake === 'itb' ? 'itb' : 'stock', cams: m.cams, pitch: m.bore === 'big' ? 0.93 : 1, supercharger: m.turbo === 'super' ? 1 : 0, turbo: m.turbo === 'small' || m.turbo === 'big' ? 1 : 0, turboSize: (m.turbo === 'big' ? 'big' : 'small') + (m.bov === 'bov' ? 'Bov' : ''), popCount: m.ecu === 'tuned' ? s.popAmount : null, popRate: m.ecu === 'tuned' ? s.popSpeed : 5, idleRpm: idle }; this.voice = voice; if (this.engine && this.engine.engine !== voice) this.engine.setEngine(voice); }
+  // standing still in the shop: the rev button and the dyno
+  rev(rpm, gas, cut) { if (this.engine) this.engine.setState({ ...this.parts, rpm, throttle: gas, ignition: 1, starter: 0, cut: cut ? 1 : 0, inGear: gas > 0.5, boost: this.parts.turbo ? gas * Math.min(1, rpm / 5000) : null }); }
+  async load() { try { const src = await (await fetch('js/m20-dsp.js')).text(); const e = await M20EngineSound.create(this.ctx, { dspSource: src, engine: 'm20' }); const g = this.ctx.createGain(); g.gain.value = 0.7; e.connect(g); g.connect(this.out); e.setState({ rpm: 900, throttle: 0, ignition: 1, starter: 0 }); e.direct({ idleRpm: 900 }); this.engine = e; if (this.voice && this.voice !== 'm20') e.setEngine(this.voice); } catch (err) { this.error = err; } }
+  volume(v) { this.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.03); }
+  update(car) { const t = this.ctx.currentTime, set = (p, v) => p.setTargetAtTime(v, t, 0.05); let s = 0, d = 0; for (const w of car.wheels) { const k = Math.min(1, Math.max(0, (w.slip - 0.9) / 1.3)) * Math.min(1, w.load / 2500) * Math.min(1, Math.hypot(w.slipX, w.slipY) / 3); if (w.surf === 0) s = Math.max(s, k); else d = Math.max(d, Math.min(1, car.speed / 14)); }
+    set(this.skid.g, Math.pow(s, 1.3) * 0.6); set(this.skid.f, 820 + s * 420 + Math.sin(t * 19) * 40); set(this.scrub.g, s * 0.3); set(this.wind.g, Math.min(0.3, car.speed ** 2 * 0.00011)); set(this.wind.f, 300 + car.speed * 14); set(this.dirt.g, d * 0.3);
+    if (car.hit > 1.2) { this.thud.g.cancelScheduledValues(t); this.thud.g.setValueAtTime(Math.min(1.4, car.hit * 0.16), t); this.thud.g.setTargetAtTime(0, t + 0.02, 0.07); } car.hit = 0;
+    if (this.engine) this.engine.setState({ ...this.parts, boost: this.parts.turbo ? car.boost || 0 : null, rpm: car.rpm, throttle: car.load, ignition: 1, starter: 0, cut: car.cut ? 1 : 0, inGear: car.gear !== 0 && car.shiftT <= 0, idleRpm: this.parts.idleRpm || 900 }); }
+}

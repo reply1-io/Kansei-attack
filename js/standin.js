@@ -1,0 +1,30 @@
+// Blocky stand-in car, painted textures only. Swap for the real E30 model when it is ready:
+// return { body, wheels[4], brake } with the origin at the center of mass, 0.5 m above the road, nose toward +z.
+export function standin(T) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), f = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); }, P = '#dcd9cf', G = '#1c2329', D = '#24262a';
+  const poly = (col, p) => { x.fillStyle = col; x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.fill(); };
+  // side: 0..256 is tail to nose, 0..96 is roof to road
+  f(P, 0, 0, 256, 96); poly(G, [62, 34, 84, 12, 128, 9, 128, 35]); poly(G, [133, 35, 133, 9, 146, 10, 184, 35]); f('#4b5c68', 96, 13, 26, 4); f('#4b5c68', 138, 13, 10, 4); f('#8d8b84', 0, 47, 256, 2); f(D, 0, 58, 256, 5); f('#a9a79e', 0, 74, 256, 22); f('#87857d', 119, 36, 1, 40); f('#87857d', 184, 36, 1, 40); f(D, 126, 41, 9, 2);
+  for (const q of [55, 207]) { x.fillStyle = '#111316'; x.beginPath(); x.arc(q, 76, 21, 0, 7); x.fill(); } f('#e08a2a', 240, 52, 9, 4); f('#a3211c', 0, 42, 7, 12); f(D, 0, 62, 14, 12); f(D, 244, 62, 12, 12);
+  // front 128x80 at 0,96; back 128x80 at 128,96. Rows: 0 is roof height, 80 is the road
+  f(P, 0, 96, 256, 80); f(D, 10, 131, 108, 15); for (let i = 0; i < 9; i++) f('#3d4045', 48 + i * 4, 133, 2, 11); for (const q of [19, 35, 93, 109]) { x.fillStyle = '#eef0e6'; x.beginPath(); x.arc(q, 138, 6.3, 0, 7); x.fill(); x.fillStyle = '#b9c4c4'; x.beginPath(); x.arc(q, 139, 3, 0, 7); x.fill(); } f(D, 0, 149, 128, 11); f('#e08a2a', 6, 152, 16, 4); f('#e08a2a', 106, 152, 16, 4); f('#8f8d85', 0, 160, 128, 16);
+  f('#a3211c', 134, 131, 32, 13); f('#a3211c', 218, 131, 32, 13); f('#e08a2a', 134, 131, 10, 13); f('#e08a2a', 240, 131, 10, 13); f('#e8e6de', 173, 132, 38, 11); f(D, 128, 149, 128, 11); f('#6e6c66', 128, 160, 128, 16); f('#2a2a2a', 146, 162, 9, 4);
+  // top 0,176: plain paint; glass 128,176
+  f(P, 0, 176, 128, 80); f('#c9c6bc', 62, 176, 2, 80); f(G, 128, 176, 128, 80); f('#46565f', 150, 186, 60, 5); f('#33414a', 170, 200, 60, 4);
+  const map = new T.CanvasTexture(c); map.magFilter = T.NearestFilter; map.minFilter = T.LinearFilter; map.generateMipmaps = false;
+  const p = [], t = [], col = [], sun = [0.35, 0.83, 0.43];
+  const quad = (a, b, d, e, k) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [e[0] - a[0], e[1] - a[1], e[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l0 = Math.hypot(...n) || 1, out = n[0] * (a[0] + d[0]) / 2 + n[1] * ((a[1] + d[1]) / 2 - 0.1) + n[2] * (a[2] + d[2]) * 0.1, l = out < 0 ? -l0 : l0, s = 0.62 + 0.42 * Math.max(0, (n[0] * sun[0] + n[1] * sun[1] + n[2] * sun[2]) / l) + 0.06 * n[1] / l;
+    const uv = (q) => { const h = (0.9 - q[1]) / 1.4; if (k === 'side') return [(q[2] + 2.32) / 4.32, 1 - h * 96 / 256]; if (k === 'front') return [(0.85 - q[0]) / 1.7 / 2, 1 - (96 + h * 80) / 256]; if (k === 'back') return [0.5 + (q[0] + 0.85) / 1.7 / 2, 1 - (96 + h * 80) / 256]; const top = [(q[0] + 0.85) / 1.7 / 2, 1 - (177 + (q[2] + 2.32) / 4.32 * 78) / 256]; if (k === 'glass') top[0] += 0.5; return top; };
+    for (const q of [a, b, d, a, d, e]) { p.push(...q); t.push(...uv(q)); col.push(s, s * 0.99, s * 0.96); } };
+  const loft = (S, kinds) => { for (let i = 0; i < S.length - 1; i++) { const [z0, b0, t0, w0, r0 = w0] = S[i], [z1, b1, t1, w1, r1 = w1] = S[i + 1]; quad([w0, b0, z0], [w1, b1, z1], [r1, t1, z1], [r0, t0, z0], 'side'); quad([-w1, b1, z1], [-w0, b0, z0], [-r0, t0, z0], [-r1, t1, z1], 'side'); quad([r0, t0, z0], [r1, t1, z1], [-r1, t1, z1], [-r0, t0, z0], kinds[i]); } };
+  const B = [[-2.32, -0.2, 0.3, 0.74], [-2.2, -0.3, 0.35, 0.8], [-1.4, -0.33, 0.37, 0.82], [0.9, -0.33, 0.32, 0.82], [1.85, -0.3, 0.22, 0.8], [2.0, -0.26, 0.17, 0.76]];
+  loft(B, ['top', 'top', 'top', 'top', 'top']); { const [z, b, h, w] = B[0]; quad([-w, b, z], [w, b, z].map((v, i) => i ? v : w), [w, h, z], [-w, h, z], 'back'); const [Z, bb, hh, W] = B[5]; quad([W, bb, Z], [-W, bb, Z], [-W, hh, Z], [W, hh, Z], 'front'); }
+  loft([[-1.5, 0.35, 0.36, 0.77, 0.77], [-0.98, 0.35, 0.86, 0.77, 0.6], [0.12, 0.33, 0.88, 0.77, 0.6], [0.88, 0.31, 0.32, 0.77, 0.77]], ['glass', 'top', 'glass']);
+  // quads are wound either way, so draw both sides
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(t, 2)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); const body = new T.Mesh(g, new T.MeshBasicMaterial({ map, vertexColors: true, side: T.DoubleSide }));
+  const brake = new T.Mesh(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([-0.7, 0.06, -2.335, -0.34, 0.06, -2.335, -0.34, 0.25, -2.335, -0.7, 0.06, -2.335, -0.34, 0.25, -2.335, -0.7, 0.25, -2.335, 0.7, 0.06, -2.335, 0.34, 0.25, -2.335, 0.34, 0.06, -2.335, 0.7, 0.06, -2.335, 0.7, 0.25, -2.335, 0.34, 0.25, -2.335], 3)), new T.MeshBasicMaterial({ color: '#ff3a26', side: T.DoubleSide })); body.add(brake);
+  const w = document.createElement('canvas'); w.width = w.height = 32; const y = w.getContext('2d'); y.fillStyle = '#17181a'; y.fillRect(0, 0, 32, 32); y.fillStyle = '#b8bbbb'; y.beginPath(); y.arc(16, 16, 11, 0, 7); y.fill(); y.fillStyle = '#4a4d50'; for (let i = 0; i < 10; i++) { const a = i * 0.6283; y.beginPath(); y.arc(16 + Math.cos(a) * 7.5, 16 + Math.sin(a) * 7.5, 1.5, 0, 7); y.fill(); } y.fillStyle = '#6d7072'; y.fillRect(14, 14, 4, 4);
+  const face = new T.CanvasTexture(w); face.magFilter = T.NearestFilter; const tread = new T.MeshBasicMaterial({ color: '#1b1c1e' }), fm = new T.MeshBasicMaterial({ map: face });
+  const wheels = [0, 1, 2, 3].map(() => { const o = new T.Group(), s = new T.Group(), cy = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 12), [tread, fm, fm]); cy.rotation.z = Math.PI / 2; s.add(cy); o.add(s); o.spin = s; o.tire = cy; return o; });
+  return { body, wheels, brake };
+}
