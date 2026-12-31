@@ -54,12 +54,13 @@ scene.fog = new T.Fog('#d3dce1', 90, FAR);
 // the last step: old consoles only had 32 steps of each color, and hid the jumps with a fine checker
 // The picture: shapes are drawn at full sharpness with smooth edges. Only the textures painted on them are pixelated.
 // ROWS: how many rows of dots the 3D picture may use, sharpest first. If the phone cannot keep up, the game steps down by itself
-const ROWS = [480, 420, 360]; /* the whole picture is drawn this many lines tall and stretched smoothly, for the soft look of an old console */ let crisp = 0;
+const ROWS = [400, 360, 320]; /* the whole picture is drawn this many lines tall and stretched smoothly, for the soft look of an old console */ let crisp = 0;
 const film = { rt: new T.WebGLRenderTarget(4, 4, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, samples: 4 }), scene: new T.Scene(), cam: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
 film.look = new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: film.rt.texture }, tv: { value: 0 }, px: { value: new T.Vector2(1, 1) } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `varying vec2 v; uniform sampler2D t; uniform float tv; uniform vec2 px;
   void main() { vec3 c = texture2D(t, v).rgb;
     if (tv > 0.0) { // an old TV: colors smear a little to the right, edges stay sharp
       vec2 d = vec2(px.x, 0.0); vec3 soft = c * 0.28 + texture2D(t, v - d).rgb * 0.27 + texture2D(t, v - d * 2.0).rgb * 0.2 + texture2D(t, v - d * 3.0).rgb * 0.13 + texture2D(t, v + d).rgb * 0.12; const vec3 Y = vec3(0.299, 0.587, 0.114); c = mix(c, dot(c, Y) + (soft - dot(soft, Y)) * (1.0 + 0.1 * tv), min(1.0, tv * 1.3)); }
+    float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, 0.94); c = c * (0.72 + 0.32 * c); // darker and richer, like a disc game on an old TV
     gl_FragColor = vec4(c, 1.0); }` });
 film.scene.add(new T.Mesh(new T.PlaneGeometry(2, 2), film.look));
 // fake reflections: see js/shine.js. Each frame: does the sun reach the nose, and does it reach the tail?
@@ -108,7 +109,7 @@ function lapDone(t) { // a finished lap on a loop: pay up and keep driving
   note = { text: 'Lap ' + clock(t) + (p.got ? '  ' + MEDALS[save.road][p.got - 1].name : '') + '  +' + p.pay + ' CR', age: -2, medal: p.fresh, best }; }
 let lastS = 0;
 function laps(dt) { const L = world.length, s = save.s, was = lastS; lastS = s; if (run.on) { run.t += dt; run.split[run.at] += dt; const part = Math.min(2, Math.floor(s / L * 3)); if (part === run.at + 1) run.at = part; }
-  if (was > L * 0.75 && s < L * 0.25) { const over = s / Math.max(3, car.speed); if (run.on && run.at === 2) { ghost.done(run.t - over, L, car, view.body.quaternion); lapDone(run.t - over); } run.on = true; run.at = 0; run.t = over; run.split = [over, 0, 0]; } else if (was < L * 0.25 && s > L * 0.75) run.on = false; }
+  if (was > L * 0.75 && s < L * 0.25) { const over = s / Math.max(3, car.speed); if (run.on && run.at === 2) { ghost.done(run.t - over, L, car, view.body.quaternion); lapDone(run.t - over); } run.lap = run.on && run.at === 2 ? (run.lap || 1) + 1 : 1; run.on = true; run.at = 0; run.t = over; run.split = [over, 0, 0]; } else if (was < L * 0.25 && s > L * 0.75) run.on = false; }
 function timing(dt) { if (world.loop) return laps(dt); const L = world.length, from = 52, to = L - 26, s = save.s; if (run.armed && s >= from && s < from + 60) { run.armed = false; run.on = true; } if (!run.on) return; run.t += dt; run.split[run.at] += dt; const part = Math.min(2, Math.floor((s - from) / (to - from) * 3)); if (part === run.at + 1) run.at = part; if (s >= to) { run.on = false; ghost.done(run.t, s, car, view.body.quaternion); const had = save.medals[save.road] || 0, p = payout(save.road, run.t, had, save.best); save.cr += p.pay; if (p.fresh) save.medals[save.road] = p.got; const best = !save.best || run.t < save.best; if (best) save.best = run.t; keep(); push();
   result = { age: 0, t: run.t, best, medal: p.got ? MEDALS[save.road][p.got - 1].name : null, fresh: p.fresh, pay: p.pay }; letGo(); document.body.classList.add('done'); size(); } }
 let result = null, note = null, away = 0; // the finish screen; a short message; meters driven since the car was last on the road
@@ -217,7 +218,7 @@ function listen() {
 
 /* ---------- gauge ---------- */
 function dial(car, w) { const mph = car.speed * 2.23694;
-  hud.draw({ gap: save.ghost && !result && !(rp && rp.on) ? ghost.gap(run, save.s) : null, result, note: note && note.text, chase: result ? null : chase(save.road, run.on ? run.t : 0, save.medals[save.road] || 0), word: w, t: filmT, limit: car.spec ? car.spec.limiter : 0, rpm: car.rpm, gear: car.shiftT > 0 ? car.want : car.gear, auto: save.auto, speed: save.metric ? car.speed * 3.6 : mph, unit: save.metric ? 'km/h' : 'mph', run, best: save.best, s: save.s, x: car.p[0], z: car.p[2], yaw: Math.atan2(car.R[6], car.R[8]) }); }
+  hud.draw({ loop: world.loop, gap: save.ghost && !result && !(rp && rp.on) ? ghost.gap(run, save.s) : null, result, note: note && note.text, chase: result ? null : chase(save.road, run.on ? run.t : 0, save.medals[save.road] || 0), word: w, t: filmT, limit: car.spec ? car.spec.limiter : 0, rpm: car.rpm, gear: car.shiftT > 0 ? car.want : car.gear, auto: save.auto, speed: save.metric ? car.speed * 3.6 : mph, unit: save.metric ? 'km/h' : 'mph', run, best: save.best, s: save.s, x: car.p[0], z: car.p[2], yaw: Math.atan2(car.R[6], car.R[8]) }); }
 
 /* ---------- tire smoke, dust and skid marks ---------- */
 const puffTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const d = Math.hypot(i - 7.5, j - 7.5) / 8; if (d < 1) { x.fillStyle = `rgba(255,255,255,${((1 - d) * (0.65 + 0.35 * Math.random())).toFixed(2)})`; x.fillRect(i, j, 1, 1); } } const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; return t; })();
