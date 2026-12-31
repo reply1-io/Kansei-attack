@@ -24,13 +24,14 @@ uniform vec3 uEye;\nuniform float uShine;\nuniform vec3 uSun;\nuniform vec2 uLit
         burn = over(burn, 0.65 * shape(p - vec2(0.36, 0.03), vec2(0.05, 0.36), 0.03)); // a thin bar beside it
         burn = over(burn, 0.4 * shape(p + vec2(0.5, 0.05), vec2(0.18, 0.2), 0.04)); // a wide faint block on the other side
         burn = over(burn, 0.34 * exp(-(p.x * p.x * 1.6 + p.y * p.y * 4.0))); // glow
+        burn *= smoothstep(0.25, 0.7, length(go.xz)); // straight up there is no left or right, so the shapes fade instead of fanning out
         float face = clamp(0.6 + dot(fN.xz, b) * 0.5, 0.0, 1.0), k = fract((spot.z + spot.y * 0.95 + (toEye.x * b.y - toEye.z * b.x) * 1.4) / 1.7);
         burn = over(burn, panes * face * (0.42 * (1.0 - smoothstep(0.07, 0.11, abs(k - 0.35))) + 0.26 * (1.0 - smoothstep(0.015, 0.04, abs(k - 0.51)))));
         burn *= sunlit;
       } else { // the garage: each lamp over the car is a long white bar with a thin twin
         for (int i = 0; i < 4; i++) { float t = (uLamps[i].y - at.y) / max(go.y, 0.03); vec2 q = at.xz + go.xz * t - uLamps[i].xz; float ok = step(0.03, go.y);
           burn = over(burn, ok * (0.9 * shape(q, vec2(0.22, 0.95), 0.1) + 0.2 * exp(-dot(q, q) * 0.7))); burn = over(burn, ok * 0.4 * shape(q - vec2(0.55, 0.1), vec2(0.06, 0.8), 0.05)); }
-        { float turn = atan(go.x, go.z), up = asin(clamp(go.y, -1.0, 1.0)); vec2 p = vec2(mod(turn + 0.7, 1.4) - 0.7, up - 0.42); p.x += p.y * 0.4; burn = over(burn, 0.6 * shape(p, vec2(0.2, 0.09), 0.03)); burn = over(burn, 0.3 * shape(p + vec2(0.0, 0.2), vec2(0.26, 0.03), 0.02)); } // the far lamps, short bars along the shoulders
+        { float turn = atan(go.x, go.z), up = asin(clamp(go.y, -1.0, 1.0)); vec2 p = vec2(mod(turn + 0.7, 1.4) - 0.7, up - 0.42); p.x += p.y * 0.4; float flat_ = smoothstep(0.2, 0.6, length(go.xz)); burn = over(burn, flat_ * 0.6 * shape(p, vec2(0.2, 0.09), 0.03)); burn = over(burn, flat_ * 0.3 * shape(p + vec2(0.0, 0.2), vec2(0.26, 0.03), 0.02)); } // the far lamps, short bars along the shoulders
         float k = fract((spot.z + spot.y * 0.95 + toEye.x * 1.2) / 1.7); burn = over(burn, panes * (0.24 * (1.0 - smoothstep(0.07, 0.11, abs(k - 0.35))) + 0.15 * (1.0 - smoothstep(0.015, 0.04, abs(k - 0.51)))));
       }
       burn = clamp(burn * (${power}), 0.0, 1.0) * STRENGTH * uShine;

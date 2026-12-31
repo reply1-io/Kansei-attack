@@ -2,7 +2,7 @@
 // Looks only: nothing in here touches the handling. Paint color and reflections are added on top of his painted pictures.
 import { gloss } from './shine.js';
 import { makeDressup } from './dressup.js';
-import { softNormals } from './soft.js';
+import { softNormals, calmNormals } from './soft.js';
 //   cars/e30.json  the body: corners (half millimetres) and triangles
 //   cars/e30.jpg   its paint: five flat pictures of the car (left, right, top, front, back) in one image
 //   cars/e30-mask.png  what is what on that picture. Red: painted metal, which takes the color from the paint booth. Green: glass. Black: trim, lamps, rubber
@@ -25,17 +25,19 @@ export async function loadE30(T) {
   const nor = softNormals(pos); for (let i = 0; i < n3; i++) { const o = i * 3, s = 0.6 + 0.4 * Math.max(0, nor[o] * sun[0] + nor[o + 1] * sun[1] + nor[o + 2] * sun[2]) + 0.05 * nor[o + 1]; col.set([s, s, s * 1.01], o); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
   // which way each spot faces for the reflections: the same, except slivers in the middle of the car, which shine like the panel around them
-  { const rn = nor.slice(); for (let i = 0; i < n3; i++) { if (Math.abs(pos[i * 3]) < 0.45 && Math.abs(nor[i * 3]) > 0.5) rn.set([0, 1, 0], i * 3); else if (pos[i * 3 + 1] > 0.6 && rn[i * 3 + 1] < -0.4) for (const k of [0, 1, 2]) rn[i * 3 + k] *= -1; } g.setAttribute('rn', new T.BufferAttribute(rn, 3)); }
+  { const rn = calmNormals(pos, nor); for (let i = 0; i < n3; i++) { if (Math.abs(pos[i * 3]) < 0.45 && Math.abs(nor[i * 3]) > 0.5) rn.set([0, 1, 0], i * 3); else if (pos[i * 3 + 1] > 0.6 && rn[i * 3 + 1] < -0.4) for (const k of [0, 1, 2]) rn[i * 3 + k] *= -1; } for (const way of [1, -1]) { const on = [], m = [0, 0, 0]; for (let i = 0; i < n3; i++) if (pos[i * 3 + 1] > 0.86 && nor[i * 3 + 2] * way > 0.3 && nor[i * 3 + 1] > 0.3 && Math.abs(nor[i * 3]) < 0.4) { on.push(i); for (const k of [0, 1, 2]) m[k] += nor[i * 3 + k]; } const l = Math.hypot(...m) || 1; for (const i of on) rn.set([0, m[1] / l, m[2] / l], i * 3); } // windshield and rear window: one clean sheet each
+    g.setAttribute('rn', new T.BufferAttribute(rn, 3)); }
   const tint = { value: new T.Vector3(1, 1, 1) }, glow = { value: 0 }, dim = { value: 1 }, mat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), calm = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }); calm.userData.old = true; // calm: never jitters
   calm.onBeforeCompile = mat.onBeforeCompile = (sh) => {
     sh.uniforms.uPaint = { value: paint }; sh.uniforms.uMask = { value: marks }; sh.uniforms.uLiv = { value: extra.sheet }; sh.uniforms.uHas = extra.has; sh.uniforms.uBrake = glow; sh.uniforms.uShade = dim; sh.uniforms.uTint = tint;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;\nvarying vec3 vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;\nvN = normal;');
-    const at = (q, t) => `texture2D(${t}, vec2((${q.x.toFixed(1)} + (vP.${AX[q.u]} - (${R[q.u][0].toFixed(2)})) * ${S}.0) / ${W}.0, (${q.y.toFixed(1)} + (${R[q.v][1].toFixed(2)} - vP.${AX[q.v]}) * ${S}.0) / ${H}.0)).rgb`;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPaint;\nuniform sampler2D uMask;\nuniform sampler2D uLiv;\nuniform float uHas;\nuniform float uBrake;\nuniform float uShade;\nuniform vec3 uTint;\nfloat glass = 0.0, body = 0.0;\nvarying vec3 vP;\nvarying vec3 vN;').replace('#include <color_fragment>', `
+    const at = (q, t) => `dot_(${t}, vec2((${q.x.toFixed(1)} + (vP.${AX[q.u]} - (${R[q.u][0].toFixed(2)})) * ${S}.0) / ${W}.0, (${q.y.toFixed(1)} + (${R[q.v][1].toFixed(2)} - vP.${AX[q.v]}) * ${S}.0) / ${H}.0), ${t === 'uLiv' ? 'vec2(600.0, 972.0), 0.0' : 'vec2(400.0, 648.0), lod'}).rgb`; // the paint is 400 x 648, shown as hard square pixels
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPaint;\nuniform sampler2D uMask;\nuniform sampler2D uLiv;\nuniform float uHas;\nuniform float uBrake;\nuniform float uShade;\nuniform vec3 uTint;\nfloat glass = 0.0, body = 0.0;\nvarying vec3 vP;\nvarying vec3 vN;\nvec4 dot_(sampler2D t, vec2 u, vec2 full, float lod) { vec2 n = floor(full / exp2(lod)); return textureLod(t, (floor(u * n) + 0.5) / n, lod); }').replace('#include <color_fragment>', `
+      float lod = floor(max(0.0, log2(max(length(dFdx(vP)), length(dFdy(vP))) * 67.0) + 0.3));
       vec3 nn = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); // doubled faces that point inward get the same paint and light as the outside
       if (abs(vP.x) < 0.45 && abs(nn.x) > 0.5) nn = vec3(0.0, 1.0, 0.0); // slivers in the middle of the car that face sideways: treat them as part of the top
       float lit = 0.6 + 0.4 * max(0.0, dot(nn, vec3(0.35, 0.83, 0.43))) + 0.05 * nn.y;
-      ${VIEWS.map((q, i) => `float w${i} = pow(max(0.0, dot(nn, vec3(${q.n.map((k) => k.toFixed(1)).join(', ')}))), 5.0);`).join('\n')}
+      ${VIEWS.map((q, i) => `float w${i} = pow(max(0.0, dot(nn, vec3(${q.n.map((k) => k.toFixed(1)).join(', ')}))), 10.0);`).join('\n')}
       float ws = w0 + w1 + w2 + w3 + w4;
       vec3 pc = vec3(0.0), raw = vec3(0.0); { vec3 c, m, k; ${VIEWS.map((q, i) => `if (w${i} > 0.004) { c = ${at(q, 'uPaint')}; m = ${at(q, 'uMask')}; raw += w${i} * c; k = mix(c, c * uTint, m.r); if (uHas > 0.5) { vec4 l = ${at(q, 'uLiv').replace(/\.rgb$/, '')}; if (l.a > 0.8) k = mix(k, c * l.rgb * 1.08, m.r); else if (l.a > 0.3) k = mix(k, l.rgb * 0.9, m.g); } pc += w${i} * k; body += w${i} * m.r; glass += w${i} * m.g; }`).join('\n')} }
       if (ws > 1e-4) { pc /= ws; raw /= ws; body /= ws; glass /= ws; } else pc = raw = vec3(0.06);
