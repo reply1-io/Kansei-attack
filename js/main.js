@@ -196,15 +196,14 @@ addEventListener('resize', shopSize);
   e.addEventListener('pointerup', (q) => { if (!pts.delete(q.pointerId) || far > 8 || pts.size || going || shop.busy) return; if (shop.arriving) { shop.skip(); return; } shop.see(shop.tap(q.clientX / innerWidth * 2 - 1, 1 - q.clientY / innerHeight * 2) ? 'spot' : 'home'); }); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { letGo(); if (started) { keep(); push(); } if (sound) sound.ctx.suspend(); tunes.hide(true); } else { last = 0; if (sound) sound.ctx.resume(); tunes.hide(false); } });
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) document.addEventListener(e, () => { tunes.wake(); if (sound && sound.ctx.state !== 'running') sound.ctx.resume(); }, true);
-// every button makes a sound: a bright one to go forward, a low one to go back, a short one to move along
-const SAY = (b) => { const id = b.id; if (id === 'revBtn') return ''; if (id === 'payNow') return 'buy'; if (['back', 'shopBack', 'shopExit', 'menuBtn', 'tapOut', 'payDrop'].includes(id)) return 'back'; if (b.matches('.card,.chip,.swatch,.undo,.x,.rims button,input') || (b.closest('#rail') && b.getAttribute('aria-pressed') === 'false')) return 'move'; return 'ok'; };
-document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button,input[type=checkbox]'); if (!b || b.disabled) return; const n = SAY(b); if (n) tunes.fx(n); }, true);
-{ let at = 0; document.addEventListener('input', (e) => { if (e.target.type === 'range' && performance.now() - at > 45) { at = performance.now(); tunes.fx('tick'); } }, true); }
+// menu buttons and things you pick in the shop click. The driving buttons and the rev button stay quiet
+const QUIET = '#revBtn'; // (steering, pedals, gears and handbrake are not buttons to the browser, so they never click)
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button,input[type=checkbox]'); if (!b || b.disabled || b.matches(QUIET)) return; tunes.fx(b.id === 'payNow' ? 'buy' : 'click'); }, true);
 // what is going on right now: which song, the 3 2 1, the splits, the laps and the medals
-const heard = { t: 0, at: 0, on: false, note: null, result: null };
+const heard = { intro: null, t: 0, at: 0, on: false, note: null, result: null };
 function listen() {
-  tunes.want(inShop ? 'shop' : menu ? 'menu' : started || (rp && rp.on) ? 'drive' : ''); const t = intro ? intro.t : 0;
-  if (intro && !paused) { for (const [w, a] of START.words) if (w !== 'READY' && heard.t < a && t >= a) tunes.fx('beep'); if (heard.t < START.go && t >= START.go) tunes.fx('go'); } heard.t = t;
+  tunes.want(inShop ? 'shop' : menu ? 'menu' : started || (rp && rp.on) ? 'drive' : ''); const t = intro ? intro.t : 0; if (intro !== heard.intro) { heard.intro = intro; if (intro && intro.t < START.go) tunes.launch(START.go - intro.t); }
+  if (intro && !paused) { for (const [w, a] of START.words) if (w !== 'READY' && heard.t < a && t >= a) tunes.fx('beep'); if (heard.t < START.go && t >= START.go) { tunes.go(); tunes.fx('go'); } } heard.t = t;
   if (run.on && heard.on && run.at > heard.at) tunes.fx('split'); heard.on = run.on; heard.at = run.at;
   if (note !== heard.note) { heard.note = note; if (note) tunes.fx(note.medal || note.best ? 'medal' : 'lap'); }
   if (result !== heard.result) { heard.result = result; if (result) { if (result.medal || result.best) tunes.jingle(); else tunes.fx('lap'); } }
