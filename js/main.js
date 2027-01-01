@@ -56,7 +56,7 @@ scene.fog = new T.Fog(isNight ? '#020204' : '#a8bccf', 170, FAR);
 // The picture: shapes are drawn at full sharpness with smooth edges. Only the textures painted on them are pixelated.
 // ROWS: how many rows of dots the 3D picture may use, sharpest first. If the phone cannot keep up, the game steps down by itself
 const ROWS = [480, 420, 360]; /* how many rows of pixels the 3D picture has */ let crisp = 0;
-nightSetup(T); const lights = new Lights(T, scene);
+nightSetup(T); document.fonts.load('700 20px Saira').catch(() => {}); const lights = new Lights(T, scene);
 const film = { rt: new T.WebGLRenderTarget(4, 4, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }), scene: new T.Scene(), cam: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
 film.look = new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: film.rt.texture }, tv: { value: 0 }, nt: { value: 0 }, px: { value: new T.Vector2(1, 1) } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `varying vec2 v; uniform sampler2D t; uniform float tv, nt; uniform vec2 px;
   float b(vec2 p) { p = mod(floor(p), 4.0); vec2 q = mod(p, 2.0), h = floor(p / 2.0); float a = mod(q.x * 2.0 + q.y * 3.0, 4.0), c = mod(h.x * 2.0 + h.y * 3.0, 4.0); return (a * 4.0 + c) / 16.0; }
@@ -150,7 +150,7 @@ function watch(on) { // your last drive, from the Maps page or the dash; a tap g
   if (going || (on && rp.seconds < 5)) return; if (on) { try { if (!sound) { tunes.wake(); sound = new Sound(tunes.ctx); tuneSound(); } if (sound.ctx.state !== 'running') sound.ctx.resume(); } catch (e) {} }
   if (on) fromRoad = started && !menu; if (!on && fromRoad) { curtain(() => { fromRoad = false; letGo(); wipe(); rp.stop(); document.body.classList.remove('replay'); paused = false; size(); last = 0; }); return; }
   curtain(() => { letGo(); wipe(); if (!fromRoad) note = null; menu = !on; paused = true; document.body.classList.toggle('replay', on); document.body.classList.toggle('menu', !on); $('phone').hidden = true; $('title').hidden = on; $('hud').hidden = !on; if (on) { demo.stop(); rp.start(ride); filmT = 0; } else { rp.stop(); if (demo.n > 2) demo.start(STOCK); } if (sound) sound.volume(on ? save.vol : 0); size(); last = 0; }); }
-$('goReplay').onclick = () => watch(true); $('tapOut').onclick = () => watch(false); $('replayBtn').onclick = () => { $('replayBtn').blur(); if (!paused) watch(true); }; addEventListener('keydown', (e) => { if (rp && rp.on && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); watch(false); } });
+$('goReplay').onclick = () => watch(true); $('tapOut').onclick = () => watch(false); $('replayBtn').onclick = () => { $('replayBtn').blur(); if (paused || going) return; if (rp.seconds < 5) note = { text: 'Drive a little first', age: 0 }; else watch(true); }; addEventListener('keydown', (e) => { if (rp && rp.on && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); watch(false); } });
 
 /* ---------- phone ---------- */
 const out = (v) => 'ET' + (35 - v) + (v ? (v > 0 ? ', ' + v + ' mm out' : ', ' + -v + ' mm in') + (v >= 40 ? ', poke' : '') : ', stock'), wide = (end) => (v) => ride.tireWidth + v + ' mm' + (v ? (v > 0 ? ', more ' : ', less ') + end + ' grip' : '');
@@ -223,7 +223,7 @@ function listen() {
 
 /* ---------- gauge ---------- */
 function dial(car, w) { const mph = car.speed * 2.23694;
-  hud.draw({ loop: world.loop, gap: save.ghost && !result && !(rp && rp.on) ? ghost.gap(run, save.s) : null, result, score: run.score, canReplay: rp && rp.seconds >= 5, ghost: save.ghost && ghost.car.visible ? [ghost.car.position.x, ghost.car.position.z] : null, note: note && note.text, chase: result ? null : chase(save.road, run.on ? run.t : 0, save.medals[save.road] || 0), word: w, t: filmT, limit: car.spec ? car.spec.limiter : 0, rpm: car.rpm, gear: car.shiftT > 0 ? car.want : car.gear, auto: save.auto, speed: save.metric ? car.speed * 3.6 : mph, unit: save.metric ? 'km/h' : 'mph', run, best: save.best, s: save.s, x: car.p[0], z: car.p[2], yaw: Math.atan2(car.R[6], car.R[8]) }); }
+  hud.draw({ loop: world.loop, gap: save.ghost && !result && !(rp && rp.on) ? ghost.gap(run, save.s) : null, result, score: run.score, ghost: save.ghost && ghost.car.visible ? [ghost.car.position.x, ghost.car.position.z] : null, note: note && note.text, chase: result ? null : chase(save.road, run.on ? run.t : 0, save.medals[save.road] || 0), word: w, t: filmT, limit: car.spec ? car.spec.limiter : 0, rpm: car.rpm, gear: car.shiftT > 0 ? car.want : car.gear, auto: save.auto, speed: save.metric ? car.speed * 3.6 : mph, unit: save.metric ? 'km/h' : 'mph', run, best: save.best, s: save.s, x: car.p[0], z: car.p[2], yaw: Math.atan2(car.R[6], car.R[8]) }); }
 
 /* ---------- tire smoke, dust and skid marks ---------- */
 const puffTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const d = Math.hypot(i - 7.5, j - 7.5) / 8; if (d < 1) { x.fillStyle = `rgba(255,255,255,${((1 - d) * (0.65 + 0.35 * Math.random())).toFixed(2)})`; x.fillRect(i, j, 1, 1); } } const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; return t; })();
