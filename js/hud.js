@@ -34,11 +34,12 @@ export function makeHud(canvas, S, length) {
   // the end of a run. age: seconds since the finish line
   function finish(r) {
     const a = r.age, c = W >> 1, y0 = Math.round(H * (wide ? 0.27 : 0.24)), up = (t0, d = 0.16) => Math.max(0, Math.min(1, (a - t0) / d));
-    if (a < 1.25) { pop('FINISH', c, H * (wide ? 0.4 : 0.345), Math.min(up(0), (1.25 - a) / 0.13)); return; }
+    if (a < 1.25) { pop(r.race ? (r.race.won ? 'YOU WIN' : 'YOU LOSE') : 'FINISH', c, H * (wide ? 0.4 : 0.345), Math.min(up(0), (1.25 - a) / 0.13)); return; }
     const w = 210, h = r.medal ? 134 : 112, x = c - (w >> 1); g.fillStyle = 'rgba(8,8,10,' + 0.62 * up(1.25) + ')'; g.fillRect(x, y0 - 4, w, h);
     loud(stamp(r.t), c, y0, r.best ? PINK : ORANGE); if (r.best && a > 1.6) text('New best!', c, y0 + 30, PINK, { mid: 1 });
     if (a > 1.9) { if (r.medal) { pop(r.medal.toUpperCase(), c, y0 + 62, up(1.9)); if (r.fresh && a > 2.2) text('New medal', c, y0 + 82, [BONE], { mid: 1 }); } else text('No medal', c, y0 + 54, [BONE], { mid: 1 }); }
     if (a > 2.5) { const n = Math.round(r.pay * Math.min(1, (a - 2.5) / 1.1)); loud('+' + n + ' CR', c, y0 + (r.medal ? 94 : 72), GOLD.slice(0, 3)); }
+    if (r.race && a > 1.6) text((r.race.won ? 'Kansei Runners beaten by ' : 'Kansei Runners won by ') + r.race.gap.toFixed(1), c, y0 + (r.medal ? 120 : 98), [BONE], { mid: 1 });
     if (a > 3.2) again = el('againBtn').matches(':active') ? 2 : 1;
   }
   return { size, draw(d) { if (!W) return; words = []; again = 0; res = !!d.result && !L.film; draw(d); out.clearRect(0, 0, canvas.width, canvas.height); if (!L.film) dash.draw({ ...d, stamp }); out.imageSmoothingEnabled = true; out.drawImage(small0, 0, 0, canvas.width, canvas.height); words.forEach(write); if (again && !L.film) drawAgain(); }, get wide() { return wide; }, redo() { layout(); dash.size(canvas.width, canvas.height); } }; // stretched softly from its own small size, like an old console on a TV

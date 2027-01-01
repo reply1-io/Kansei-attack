@@ -1,6 +1,7 @@
 // Every number for money, medals and prices, in one place. Change a number, save, done.
 
-// Medals for each road, easiest first.
+// Medals for each road, easiest first. These are the times for a stock car: in the game the Kansei time is what the Kansei Runners' driver can do in YOUR car,
+// and the other three move by the same amount, so a fast car has to go faster for every medal and a slow car can still earn them all.
 //   time:  beat this, in minutes:seconds. On a loop it is one lap
 //   first: CR the first time you earn it
 //   again: CR every time after that
@@ -80,13 +81,15 @@ export function stats(car, q, torque) { let hp = 0, tq = 0; for (let r = 1000; r
 // ---- the math below uses the numbers above
 export const seconds = (t) => { const [m, s] = t.split(':'); return +m * 60 + +s; };
 // a finished run: had = how many medals you own on this road (0 to 4), old = your best time before this run (0 if none)
+export const par = {}; // the Kansei time on each road for the car you have now, in seconds. Filled in by js/main.js
+export function goal(road, i) { const l = MEDALS[road], k = l.length - 1, top = par[road] || seconds(l[k].time); return i === k ? top : Math.round(top * seconds(l[i].time) / seconds(l[k].time)); }
 export function payout(road, t, had, old) {
-  const list = MEDALS[road] || []; let got = 0; list.forEach((m, i) => { if (t < seconds(m.time)) got = i + 1; });
+  const list = MEDALS[road] || []; let got = 0; list.forEach((m, i) => { if (t < goal(road, i)) got = i + 1; });
   let pay = got === 0 ? NO_MEDAL : got <= had ? list[got - 1].again : 0; for (let i = had; i < got; i++) pay += list[i].first; // new medals pay their first-time prize, skipped ones included
   const best = old > 0 && t < old; return { got, fresh: got > had, best, pay: pay + (best ? NEW_BEST : 0) };
 }
 // the medal to chase right now: the next one you do not have, or the best one still possible
-export function chase(road, t, had) { const list = MEDALS[road] || []; let i = Math.min(had, list.length - 1); while (i >= 0 && t >= seconds(list[i].time)) i--; return i < 0 ? null : { name: list[i].name, t: seconds(list[i].time), i }; }
+export function chase(road, t, had) { const list = MEDALS[road] || []; let i = Math.min(had, list.length - 1); while (i >= 0 && t >= goal(road, i)) i--; return i < 0 ? null : { name: list[i].name, t: goal(road, i), i }; }
 
 // Your car's class in the tuning shop. The score is pounds per horsepower (lower is faster), and good parts lower it a little more.
 //   under: the car is in this class when its score is under this number. The first one that fits wins
