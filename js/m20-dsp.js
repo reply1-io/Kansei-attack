@@ -1009,11 +1009,12 @@ export class M20Dsp {
       this.itbLimHold = atLim ? 0.35 * fs : Math.max(0, this.itbLimHold - 1);
       const limT = this.itbLimHold > 0 ? 1 : 0;
       this.itbLim += (limT - this.itbLim) * (limT ? 1 / (0.01 * fs) : 1 / (0.2 * fs));
-      const itbOnE = this.itbOn * (1 - this.itbLim), itbFull = itbFull0 * (1 - this.itbLim);
+      const itbKeep = 1 - (1 - Math.SQRT1_2) * this.itbLim; // KA: the trumpets stay at half strength on the limiter (this is used twice, in the sound and in the mix: 0.707 x 0.707)
+      const itbOnE = this.itbOn * itbKeep, itbFull = itbFull0 * itbKeep;
       const itbAct = itbOnE > 0.001, I = this.I, sp = cyc / ncyl, solo = this.target.solo === 'itb' && itbAct, soloOut = solo;
       // mix: how much of the whole ITB effect an engine gets (note, rush, ducking, EQ, bark and hiss), 1 = all
       // (the exhaust is ducked by mix squared: as much as the trumpets' power covers it)
-      const itbMix = solo ? 1 : (I.mix ?? 1) * ITB_LEVEL * (1 - this.itbLim);
+      const itbMix = solo ? 1 : (I.mix ?? 1) * ITB_LEVEL * itbKeep;
       // with a louder exhaust the trumpets get angrier too: 0 stock, 0.5 street, 1 race
       const aggro = Math.min(1, Math.max(0, (X.level - 1) / 0.5));
       for (let k = 0; k < ncyl; k++) {

@@ -20,6 +20,7 @@ export const OPTIONS = {
   internals: [['stock', 'Stock internals', 0, 'Fine as it comes, but boost would break it.'], ['forged', 'Forged internals', 2500, 'Forged pistons and rods. You need these before a turbo.']],
   turbo: [['none', 'None', 0, 'Smooth and predictable.'], ['small', 'Small turbo', 3500, 'Spools early. About 45% more torque, with gentle lag.'], ['big', 'Big turbo', 5500, 'Nothing below 4,000 rpm, then it doubles the torque.'], ['super', 'Supercharger', 4800, 'No lag. About 35% more torque all the way round.']],
   bov: [['flutter', 'Flutter', 0, ''], ['bov', 'Blow-off valve', 220, '']],
+  ecu: [['stock', 'Stock ECU', 0, 'The factory map.'], ['tuned', 'Tuned ECU', 1800, 'Raise the rev limit, set how the limiter bounces, and set the pops and flames.']],
   exhaust: [['stock', 'Stock', 0, 'Quiet, with the odd pop when you lift off.'], ['street', 'Street', 650, 'Deeper tone, crackles on shifts and lift-off.'], ['race', 'Race', 1100, 'Straight-through race pipe. The loudest one.']],
   diff: [['lsd', 'Limited slip', 0, 'What the 325i came with. Keeps both rears driving.'], ['open', 'Open', 150, 'The inside rear spins up out of tight corners.'], ['welded', 'Welded', 250, 'Both rears locked together. Snaps into slides and holds them.']],
   gearbox: [['stock', 'Stock manual', 0, 'Getrag 5 speed.'], ['close', 'Close ratio', 1600, 'Gears packed together. Stays in the power, runs out of speed sooner.'], ['seq', 'Sequential', 5000, 'Every shift takes about a third of the time.']],
@@ -35,7 +36,7 @@ export const OPTIONS = {
   banner: [['none', 'None', 0, ''], ['dark', 'Dark', 0, ''], ['white', 'White', 0, '']],
 };
 // What each group is called on your parts list
-export const KIND = { stickyTires: 'Tires', wheels: 'Wheels', coilovers: 'Suspension', swayBars: 'Sway bars', strutF: 'Front strut bar', strutR: 'Rear strut bar', brakes: 'Brakes', handbrake: 'Handbrake', angle: 'Steering angle', engine: 'Engine swap', intake: 'Intake', cams: 'Cams', internals: 'Internals', turbo: 'Boost', bov: 'Lift-off', exhaust: 'Exhaust', diff: 'Differential', gearbox: 'Gearbox', booth: 'Paint', lip: 'Front lip', side: 'Side skirts', wing: 'Spoiler', tow: 'Tow hook', pins: 'Hood pins', numbers: 'Number boards', banner: 'Screen banner' };
+export const KIND = { stickyTires: 'Tires', wheels: 'Wheels', coilovers: 'Suspension', swayBars: 'Sway bars', strutF: 'Front strut bar', strutR: 'Rear strut bar', brakes: 'Brakes', handbrake: 'Handbrake', angle: 'Steering angle', engine: 'Engine swap', intake: 'Intake', cams: 'Cams', internals: 'Internals', turbo: 'Boost', bov: 'Lift-off', exhaust: 'Exhaust', diff: 'Differential', gearbox: 'Gearbox', ecu: 'ECU', booth: 'Paint', lip: 'Front lip', side: 'Side skirts', wing: 'Spoiler', tow: 'Tow hook', pins: 'Hood pins', numbers: 'Number boards', banner: 'Screen banner' };
 // Downforce in pounds at 100 mph, and how much lift you get for each bit of drag. Same numbers as Art of Touge.
 export const AERO = { sport: { lb: 50, end: 'rear', ld: 6 } };
 // The engines you can swap in: torque in Nm at each rpm, how quickly it revs (lower is quicker), weight, and its voice
@@ -47,6 +48,7 @@ export const ENGINES = {
   s54: { hp: 333, voice: 's54', kg: 215, inertia: 0.11, idle: 895, limiter: 8050, torque: [[0, 150], [800, 215], [1500, 270], [2500, 315], [3500, 340], [4900, 365], [6000, 355], [7000, 335], [7900, 302], [8050, 290], [8500, 240]], liters: 3.2 },
   f129: { hp: 375, voice: 'f129', kg: 170, inertia: 0.14, idle: 1045, limiter: 8600, torque: [[0, 140], [1000, 200], [2000, 250], [3000, 290], [4000, 320], [5000, 345], [6000, 363], [7000, 355], [7500, 345], [8250, 323], [8600, 305], [9000, 270]], liters: 3.5 },
 };
+export const REV_MAX = 1750; // the most a tuned ECU can add to the rev limit
 export const STOCK_ENGINE_KG = 175;
 export const STRIPES = [['twin', 'Twin stripes'], ['center', 'Center stripe'], ['side', 'Side stripe']], PANELS = [['roof', 'Roof'], ['hood', 'Hood'], ['lower', 'Lower body']];
 
@@ -56,4 +58,4 @@ export const price = (k, v) => { const o = option(k, v); return o ? o[2] : 0; };
 export const owns = (save, k, v) => price(k, v) === 0 || !!save.own[k + '_' + v];
 export const cart = (save) => Object.keys(OPTIONS).filter((k) => !owns(save, k, save.fit[k])).map((k) => ({ key: k, value: save.fit[k], price: price(k, save.fit[k]) }));
 // Parts the shop no longer sells. Anyone who had bought one gets this much CR back when their save loads
-export const REFUND = { bore_big: 4500, ecu_tuned: 1800, front_late: 450, front_euro: 400, front_front: 520, lip_1: 250, side_sportSide: 550, side_side: 380, rear_euroRear: 400, rear_rear: 480, flares_1: 1800, wing_sportWing: 300, wing_mtech2Wing: 650, wing_track: 900 };
+export const REFUND = { bore_big: 4500, front_late: 450, front_euro: 400, front_front: 520, lip_1: 250, side_sportSide: 550, side_side: 380, rear_euroRear: 400, rear_rear: 480, flares_1: 1800, wing_sportWing: 300, wing_mtech2Wing: 650, wing_track: 900 };

@@ -2,6 +2,7 @@
 // Looks only. The kit is the player's own, made in the Art of Touge Car Builder to fit the rounded E30, kept in cars/kits.json. It is plain: paint and shine. Downforce is in js/build.js.
 import { gloss } from './shine.js';
 import { softNormals } from './soft.js';
+import { makeSheets } from './livery.js';
 const SUN = [0.35, 0.83, 0.43], S = 100, W = 600, H = 972; // the livery sheet is half the size of the car's own paint sheet, laid out the same
 const lit = (n) => 0.6 + 0.4 * Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]) + 0.05 * n[1];
 export async function makeDressup(T, shell, wheels) {
@@ -27,7 +28,7 @@ export async function makeDressup(T, shell, wheels) {
   };
   const now = {}, free = (o) => o.traverse((m) => { if (m.geometry) m.geometry.dispose(); });
   // the livery sheet: solid = painted stripes and panels, half see-through = the banner on the glass
-  const page = document.createElement('canvas'); page.width = W; page.height = H; const g = page.getContext('2d'), sheet = new T.CanvasTexture(page); Object.assign(sheet, { flipY: false, magFilter: T.NearestFilter, minFilter: T.NearestFilter, generateMipmaps: false }); const has = { value: 0 }; let drawn = '';
+  const page = document.createElement('canvas'); page.width = W; page.height = H; const g = page.getContext('2d'), sheet = new T.CanvasTexture(page); Object.assign(sheet, { flipY: false, magFilter: T.NearestFilter, minFilter: T.NearestFilter, generateMipmaps: false }); const has = { value: 0 }, art = makeSheets(T); let drawn = '', mark = null;
   const V = { L: [0, 0, 2, 1], R: [0, 244, 2, 1], T: [0, 488, 2, 0], F: [0, 732, 0, 1], B: [244, 732, 0, 1] }, RANGE = [[-1.2, 1.2], [-0.2, 2.2], [-3, 3]];
   const rect = (v, u0, u1, v0, v1) => { const [x, y, a, b] = V[v]; g.save(); g.beginPath(); g.rect(x, y, (RANGE[a][1] - RANGE[a][0]) * S, (RANGE[b][1] - RANGE[b][0]) * S); g.clip(); g.fillRect(Math.round(x + (u0 - RANGE[a][0]) * S), Math.round(y + (RANGE[b][1] - v1) * S), Math.round((u1 - u0) * S), Math.round((v1 - v0) * S)); g.restore(); };
   function livery(look, banner) { const list = look.livery || [], id = JSON.stringify([list, look.stripe, look.panel, banner]); if (id === drawn) return; drawn = id; g.clearRect(0, 0, W, H); const on = (k) => list.includes(k);
@@ -38,9 +39,9 @@ export async function makeDressup(T, shell, wheels) {
   function number(look) { const q = board.getContext('2d'); q.fillStyle = '#f2f1ea'; q.fillRect(0, 0, 64, 48); q.strokeStyle = '#141518'; q.lineWidth = 2; q.strokeRect(1, 1, 62, 46); q.fillStyle = '#141518'; q.font = 'bold 40px Arial,Helvetica,sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(String(look.number), 32, 26); boardTex.needsUpdate = true; }
   const tone = (v) => { for (const m of Object.values(paints)) m.color.copy(m.tone).multiplyScalar(v); trim.color.setScalar(v); boardMat.color.setScalar(v); };
   const EMPTY = { lip: 'none', side: 'none', wing: 'none', tow: 'none', pins: 0, numbers: 0, exhaust: 'stock' }; let last = '';
-  return { root, sheet, has, tipZ: -2.34,
+  return { root, sheet, has, art, outline(m) { mark = m; }, tipZ: -2.34,
     // fit: which parts; look: their colors. null: the plain car
-    wear(fit, look) { const id = fit ? JSON.stringify([fit, look]) : ''; if (id === last) return false; last = id; const f = fit || EMPTY, L = look || {}; for (const k of Object.keys(EMPTY)) { const v = f[k], key = v === EMPTY[k] ? '' : k === 'numbers' ? [v, L.numberW, L.numberH].join() : String(v); if (now[k]?.key === key) continue; if (now[k]?.o) { root.remove(now[k].o); free(now[k].o); } const o = key ? MAKE[k](v, L) : null; if (o) root.add(o); now[k] = { key, o }; }
+    wear(fit, look) { art.show(fit && look ? look.art : null, mark); const id = fit ? JSON.stringify([fit, { ...look, art: 0 }]) : ''; if (id === last) return false; last = id; const f = fit || EMPTY, L = look || {}; for (const k of Object.keys(EMPTY)) { const v = f[k], key = v === EMPTY[k] ? '' : k === 'numbers' ? [v, L.numberW, L.numberH].join() : String(v); if (now[k]?.key === key) continue; if (now[k]?.o) { root.remove(now[k].o); free(now[k].o); } const o = key ? MAKE[k](v, L) : null; if (o) root.add(o); now[k] = { key, o }; }
       if (f.numbers) number(L); livery(fit ? L : { livery: [], stripe: '#111111', panel: '#111111' }, fit ? f.banner : 'none'); const body = (fit && f.booth && L.paint) || '#efeee6'; for (const k in paints) paints[k].tone.set(L[k + 'Color'] || (k === 'tow' ? '#38b13a' : body)).multiplyScalar(k === 'tow' ? 1 : 0.88); tone(shade); return true; },
     shade(v) { if (Math.abs(v - shade) < 0.004) return; shade = v; tone(v); } };
 }
