@@ -55,7 +55,11 @@ export function tireModel(s) {
   };
 }
 const flat = (deg) => { const u = (deg + 3) / 4; return 1 - 0.07 * u * u / (1 + 0.45 * u * u); }; // how much sideways grip a leaning tire has. Best with the top about 3 degrees in
-const curve = (s, slide) => (s < 1 ? s * (2 - s) : slide + (1 - slide) / (1 + (s - 1) * (s - 1) * 0.3));
+// How hard the front tires still pull into the corner while you hold the button, by slide angle (radians). A driver unwinds the wheel as the
+// back steps out. So small slides settle around 11 degrees, and a flick past 20 settles again as a real drift. Past 35 degrees you are on your own.
+const WIND = [[0.14, 1], [0.22, 0.35], [0.3, 0], [0.33, 0], [0.38, 0.6], [0.5, 0.5], [0.58, 0], [0.75, -0.9]];
+const bite = (a) => { const t = WIND; if (a <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (a <= t[i][0]) return lerp(t[i - 1][1], t[i][1], (a - t[i - 1][0]) / (t[i][0] - t[i - 1][0])); return t[t.length - 1][1]; };
+const curve = (s, slide) => (s < 1 ? s * (2 - s) : slide + (1 - slide) / (1 + (s - 1) * (s - 1) * 0.1));
 export function torqueAt(t, rpm) { for (let i = 1; i < t.length; i++) if (rpm <= t[i][0]) return lerp(t[i - 1][1], t[i][1], (rpm - t[i - 1][0]) / (t[i][0] - t[i - 1][0])); return t[t.length - 1][1] * 0.8; }
 
 export class Car {
@@ -65,7 +69,7 @@ export class Car {
     this.wheels = [0, 1, 2, 3].map((i) => ({ front: i < 2, side: i % 2 ? -1 : 1, om: 0, spin: 0, dx: 0, dy: 0, load: 0, comp: 0, drop: 0.5, slip: 0, slipX: 0, slipY: 0, surf: 0, steer: 0, y: 0 }));
     this.auto = false; this.gear = 1; this.want = 1; this.shiftT = 0; this.eng = spec.idle / RPM; this.cut = false; this.load = 0;
     this.gas = 0; this.brake = 0; this.steer = 0; this.hands = 0; this.holdT = 0; this.hit = 0; this.autoT = 0; this.acc = [0, 0, 0]; this.drive = 0; this.boost = 0;
-    this.setSetup(setup); this.R = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    this.beta0 = this.betaV = 0; this.setSetup(setup); this.R = [1, 0, 0, 0, 1, 0, 0, 0, 1];
   }
   setSetup(s) {
     const base = specOf(this.base || (this.base = this.spec), s); this.spec = s.offF || s.offR || s.kg ? { ...base, mass: base.mass + (s.kg || 0), trackF: base.trackF + s.offF / 500, trackR: base.trackR + s.offR / 500 } : base; // wheels further out make the track wider
@@ -114,7 +118,8 @@ export class Car {
       }
     }
     const catching = this.slide * input.steer > 0 ? clamp((Math.abs(this.slide) - 0.12) / 0.25, 0, 1) * 0.42 * Math.min(1, S.assist) : 0; // countersteering: the foot feathers the gas, which is what makes a drift holdable with a button
-    this.gas += clamp((gasIn ? 1 - catching : 0) - this.gas, -9 * dt, (this.gas < 0.65 ? 5 : SQZ) * dt); this.brake += clamp((brakeIn ? brakeIn : 0) - this.brake, -10 * dt, 5 * dt);
+    const ang = Math.abs(this.slide), over = clamp((Math.hypot(W[2].slip, W[3].slip) / 1.414 - 1.6) / 2, 0, 1) * clamp((ang - 0.07) / 0.1, 0, 1) * clamp((0.42 - ang) / 0.1, 0, 1) * 0.35; /* in a small slide the foot eases off a little, so the back does not run away. In a big drift it stays flat */
+     this.gas += clamp((gasIn ? 1 - Math.max(catching, over) : 0) - this.gas, -9 * dt, (this.gas < 0.65 ? 5 : SQZ) * dt); this.brake += clamp((brakeIn ? brakeIn : 0) - this.brake, -10 * dt, 5 * dt);
 
     // ---- steering: buttons ask for what the front tires can use at this speed; let go and the wheels follow the slide
     const yawR = w[0] * R[3] + w[1] * R[4] + w[2] * R[5], lat = this.sideways + yawR * c.front, travel = spd > 2 ? clamp(Math.atan2(lat, spd), -c.maxSteer, c.maxSteer) * Math.sign(fwd) : 0;
@@ -123,10 +128,10 @@ export class Car {
     const counter = slid > 0 && st * beta > 0, L = c.front - c.rear, wind = (lerp(5.0, 1.9, clamp((spd - 6) / 26, 0, 1)) + (counter ? 3.5 * slid : 0)) * S.steerSpeed;
     if (st === 0 || st * this.hands < 0) this.hands -= clamp(this.hands, -5.5 * dt * S.steerSpeed, 5.5 * dt * S.steerSpeed);
     if (st !== 0 && st * this.hands >= 0) this.hands += clamp(st - this.hands, -wind * dt, wind * dt);
-    const H = this.hands, best = Math.min(c.maxSteer, Math.atan(L * T.mu * T.ends[0][0] * 0.92 * G / (fwd * fwd + 0.1)) + T.peakAngle * 0.62), h1 = Math.sign(H) * Math.pow(Math.abs(H), 1.12);
+    this.betaV += ((beta - this.beta0) / dt - this.betaV) * Math.min(1, dt * 25); this.beta0 = beta; const H = this.hands, best = Math.min(c.maxSteer, Math.atan(L * T.mu * T.ends[0][0] * 0.92 * G / (fwd * fwd + 0.1)) + T.peakAngle * 0.62), h1 = Math.sign(H) * Math.pow(Math.abs(H), 1.12);
     // In a slide the front wheels follow where the car is really going (travel). Countersteer adds bite on top of that,
     // so the wheel unwinds by itself as the car straightens and does not whip it round the other way.
-    const follow = travel * clamp((spd - 2) / 4, 0, 1), target = clamp(counter ? lerp(h1 * best, follow + H * T.peakAngle * 0.95, slid) : h1 * best + (1 - Math.abs(H)) * follow * lerp(0, ALIGN, slid) * S.assist, -c.maxSteer, c.maxSteer);
+    const follow = travel * clamp((spd - 2) / 4, 0, 1), ease = clamp((Math.abs(beta) - 0.035) / 0.1, 0, 1), lead = -Math.sign(H || 1) * (beta + this.betaV * 0.2 * (1 - clamp((Math.abs(beta) - 0.28) / 0.1, 0, 0.2))), target = clamp(counter ? lerp(h1 * best, follow + H * T.peakAngle * 0.95, slid) : lerp(h1 * best, follow * lerp(0.8, 1, Math.abs(H)) + h1 * T.peakAngle * bite(lead), ease), -c.maxSteer, c.maxSteer);
     const rate = (counter ? 7 : 4.6) * dt; this.steer += clamp(target - this.steer, -rate, rate);
     for (let i = 0; i < 2; i++) { const t = Math.tan(this.steer); W[i].steer = Math.atan(t / (1 - W[i].side * (c.trackF / 2) * t / (c.front - c.rear))); }
 

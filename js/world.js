@@ -44,7 +44,7 @@ function bump(s, o) {
 }
 
 // A tint for each texture: red, green, blue. 1 is the texture as it was painted.
-const LIGHT = { road: [1.2, 1.2, 1.21], shoulder: [1.22, 1.22, 1.2], ground: [1.3, 1.3, 1.26], rail: [1, 1, 1], tree: [1.3, 1.3, 1.24] }, SUN = [0.35, 0.83, 0.43];
+const LIGHT = { road: [1.5, 1.5, 1.53], shoulder: [1.22, 1.22, 1.2], ground: [1.3, 1.3, 1.26], rail: [1, 1, 1], tree: [1.3, 1.3, 1.24] }, SUN = [0.35, 0.83, 0.43];
 // steep land shows rock. The edge between grass and rock follows the picture's own pixels
 function rocky(m, rock) { m.userData.kind = 'land'; m.onBeforeCompile = (s) => { s.uniforms.rockMap = { value: rock }; s.vertexShader = 'attribute float rock;\nvarying float vRock;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vRock = rock;'); s.fragmentShader = 'uniform sampler2D rockMap;\nvarying float vRock;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
     if (vRock > 0.02) { vec2 at = vWarp.xy / vWarp.z * 0.8, gx = dFdx(at) * 128.0, gy = dFdy(at) * 128.0; float lod = floor(max(0.0, log2(max(min(length(gx), length(gy)), max(length(gx), length(gy)) / 2.6)) + 0.5)); float n = 128.0 / exp2(min(lod, 6.0)); vec3 k = textureLod(rockMap, (floor(at * n) + 0.5) / n, lod).rgb; if (vRock + (k.g - 0.34) * 1.3 > 0.5) diffuseColor.rgb = k * vColor * 1.08; }`); }; }
@@ -67,7 +67,7 @@ export async function buildWorld(T, road, tex, progress) {
   const TILE = tex.tile;
   for (let c = 0; c < N - 1; c += 64) {
     const e = Math.min(N - 1, c + 64), strip = (k, cols, tl) => { const v = V(), M = cols(S[c], c).length; for (let i = c; i <= e; i++) cols(S[i], i).forEach(([o, dy, u, q]) => { const w = at(S[i], o, dy), k = q * shade(w[0], w[2]); v.p.push(...w); v.t.push(u, S[i].s / tl); v.c.push(k, k, k); }); for (let i = 0; i < e - c; i++) for (let j = 0; j < M - 1; j++) { const a = i * M + j, b = a + M; v.i.push(a, a + 1, b, b, a + 1, b + 1); } mesh(k, v); };
-    strip('road', (s) => [-1, -0.5, 0, 0.5, 1].map((q) => [q * s.w / 2, (1 - Math.abs(q)) * 0.04, (q + 1) / 2, 1.04 - Math.abs(q) * 0.1]), TILE.road);
+    strip('road', (s) => [-1, -0.5, 0, 0.5, 1].map((q) => [q * s.w / 2, (1 - Math.abs(q)) * 0.04, (q + 1) / 2, 1]), TILE.road);
     if (pass) [-1, 1].forEach((sg, n) => strip('shoulder', (s, i) => { const k = lim[n][i] / 10, a = [0, 1, 2].map((q) => [(s.w / 2 + BANK[q][0] * k) * sg, BANK[q][1] * k * bk[n][i], [0, 0.4, 0.95][q], [1, 0.92, 0.8][q]]); return sg < 0 ? a.reverse() : a; }, TILE.shoulder));
     else if (!race) [-1, 1].forEach((sg, n) => strip('shoulder', (s, i) => { const m = lim[n][i], a = [[s.w / 2, 0, 0, 1], [s.w / 2 + Math.min(1.2, m * 0.4), -0.05, 0.25, 0.95], [s.w / 2 + m, -1.3, 0.9, 0.7]].map((q) => [q[0] * sg, q[1], q[2], q[3]]); return sg < 0 ? a.reverse() : a; }, TILE.shoulder));
     for (const [k, sg] of [['gl', -1], ['gr', 1]]) { const v = V(); for (let i = c; i < e; i++) { if (!S[i][k]) continue; const b = v.p.length / 3; for (const q of [S[i], S[i + 1]]) for (const h of [-0.1, 0.8]) { v.p.push(...at(q, (q.w / 2 + 0.9) * sg, h)); v.t.push(q.s / 4, h < 0 ? 0 : 1); v.c.push(1, 1, 1); } v.i.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); } mesh('rail', v); }
