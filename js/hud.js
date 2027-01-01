@@ -1,4 +1,3 @@
-import { UI } from './uiart.js';
 import { makeDash, taped } from './dash.js';
 // The countdown, the finish screen and the replay words (the driving dash itself is js/dash.js): drawn pixel by pixel on a small canvas (about 240 lines) and blown up, like a 90s console.
 const INK = '#08080a', BONE = '#e9ecec', RED = '#f8301c';
@@ -11,7 +10,7 @@ export const stamp = (t) => { if (!(t > 0)) return '--:--:---'; const c = Math.f
 
 export function makeHud(canvas, S, length) {
   const small0 = document.createElement('canvas'), g = small0.getContext('2d'), out = canvas.getContext('2d'); let W = 0, H = 0, wide = false;
-  const art = new Image(); art.src = 'tex/ui.png';
+
   const block = (c, x, y, w = 1, h = 1, q = g) => { q.fillStyle = c; q.fillRect(x | 0, y | 0, w, h); };
   // words are kept in a list and written last, smooth, at the screen's own size. y is the top of the letters, h how tall they are
   let words = []; const word = (s, x, y, h, cols, o = {}) => words.push([s, x, y, h, cols, o]), text = (s, x, y, cols, o) => word(s, x, y, 10, cols, o), gt = (k, s, x, y) => word(s, x, y, 11, ORANGE), loud = (s, x, y, cols) => word(s, x, y, 22, cols, { mid: 1 });
@@ -19,8 +18,7 @@ export function makeHud(canvas, S, length) {
   let L = {}; const dash = makeDash(canvas, S), el = (i) => document.getElementById(i);
   function layout() { const box = canvas.getBoundingClientRect(), k = W / (box.width || innerWidth), b = el('againBtn').style, x = (W >> 1) - 56, y = Math.round(H * (wide ? 0.27 : 0.24)) + 137; L = { film: document.body.classList.contains('replay'), againBtn: [x, y, 112, 28] }; b.left = box.left + (x - 4) / k + 'px'; b.top = box.top + (y - 5) / k + 'px'; b.width = 120 / k + 'px'; b.height = 39 / k + 'px'; }
   // a picture from tex/ui.png, and the same picture gone dark for while it is held down
-  const dim = {}, held = (n) => { if (!dim[n]) { const [x, y, w, h] = UI[n], c = document.createElement('canvas'); c.width = w; c.height = h; const k = c.getContext('2d'); k.drawImage(art, x, y, w, h, 0, 0, w, h); k.globalCompositeOperation = 'source-atop'; k.fillStyle = 'rgba(16,17,22,.55)'; k.fillRect(0, 0, w, h); dim[n] = c; } return dim[n]; };
-  function small(i, on, q) { if (!art.naturalWidth) return; const [x, y] = L[i], a = UI[i]; if (on) { q.clearRect(x, y, a[2], a[3]); q.drawImage(held(i), x, y); } else q.drawImage(art, ...a, x, y, a[2], a[3]); } // Run again
+  function again(on) { const [x, y, w, h] = L.againBtn; g.fillStyle = '#08080a'; g.fillRect(x, y, w, h); const c = g.createLinearGradient(0, y, 0, y + h); c.addColorStop(0, on ? '#1c6b34' : '#4fae62'); c.addColorStop(0.5, on ? '#175a2b' : '#2c8a45'); c.addColorStop(1, on ? '#0f3d1d' : '#175a2b'); g.fillStyle = c; g.fillRect(x + 1, y + 1, w - 2, h - 2); word('Run again', W >> 1, y + (h - 13) / 2, 13, ['#f2f2f2', '#cfd6cf'], { mid: 1 }); }
   function size(w, h) { small0.width = W = w; small0.height = H = h; canvas.width = w * 2; canvas.height = h * 2; wide = w > h; dash.size(w * 2, h * 2); layout(); }
   function draw(d) {
     if (!W) return; g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, H);
@@ -38,7 +36,7 @@ export function makeHud(canvas, S, length) {
     loud(stamp(r.t), c, y0, r.best ? PINK : ORANGE); if (r.best && a > 1.6) text('New best!', c, y0 + 30, PINK, { mid: 1 });
     if (a > 1.9) { if (r.medal) { pop(r.medal.toUpperCase(), c, y0 + 62, up(1.9)); if (r.fresh && a > 2.2) text('New medal', c, y0 + 82, [BONE], { mid: 1 }); } else text('No medal', c, y0 + 54, [BONE], { mid: 1 }); }
     if (a > 2.5) { const n = Math.round(r.pay * Math.min(1, (a - 2.5) / 1.1)); loud('+' + n + ' CR', c, y0 + (r.medal ? 94 : 72), GOLD.slice(0, 3)); }
-    if (a > 3.2) small('againBtn', el('againBtn').matches(':active'), g);
+    if (a > 3.2) again(el('againBtn').matches(':active'));
   }
   return { size, draw(d) { if (!W) return; words = []; draw(d); out.clearRect(0, 0, canvas.width, canvas.height); if (!L.film) dash.draw({ ...d, stamp }); out.imageSmoothingEnabled = true; out.drawImage(small0, 0, 0, canvas.width, canvas.height); words.forEach(write); }, get wide() { return wide; }, redo() { layout(); dash.size(canvas.width, canvas.height); } }; // stretched softly from its own small size, like an old console on a TV
 }
