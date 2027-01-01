@@ -9,7 +9,7 @@ import * as tapes from './tapes.js';
 import { night, isNight, nightSetup, Lights } from './night.js';
 import { makeBlur } from './blur.js';
 import { START, word, introCamera, Replay } from './show.js';
-import { makeTitle, makeMoney, dressWords } from './title.js';
+import { makeTitle, makeMoney } from './title.js';
 import { UI } from './uiart.js';
 import { OPTIONS, FIT0, ENGINES, owns, REFUND, option } from './catalog.js';
 import { aeroOf, kgOf, specOf, dyno } from './build.js';
@@ -48,7 +48,7 @@ async function push() { if (!db || !dirty) return; dirty = false; try { await db
 async function connect() { if (!window.claude?.use) return; try { const d = await window.claude.use('db'); if (!d) return; const q = await d.doc('saves/main').get(); if (q.exists && !started) { const r = q.data(); if ((r.updatedAt || 0) > save.updatedAt) { const was = save.road; save = merge(structuredClone(r)); apply(); if (car) { if (save.road !== was) await openRoad(save.road, () => {}); respawn(save.s); } } } db = d; if (ghost) ghost.online(d); } catch (e) {} }
 
 /* ---------- world ---------- */
-const title = makeTitle($('title')), playCr = makeMoney($('playCr')); dressWords($('phone')); dressWords($('shop')); dressWords($('moving')); let menu = true, demo = null, loaded = 0;
+const title = makeTitle($('title')), playCr = makeMoney($('playCr')); let menu = true, demo = null, loaded = 0;
 const tunes = new Music(); // js/music.js
 let hud = null, rp = null, intro = null, filmT = 0, started = false, world, car, view, sound = null, paused = false, stuck = 0;
 const R = new T.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }), scene = new T.Scene(), cam = new T.PerspectiveCamera(62, 1, 0.3, 2600);
@@ -83,14 +83,14 @@ const ROADS = { // name, who it is for, what it is like, and the road surface
   kuromori: { file: 'kuromori.json', name: 'Kuromori Pass', for: 'Time attack', about: 'A dark forest downhill. Tight, twisty and closed in on both sides.' },
   kasumi: { file: 'roads/kasumi.json', name: 'Kasumi Pass', for: 'Technical', about: 'Narrow and never straight. 55 corners stacked on top of each other, deep in the trees.', road: 'road-pass' },
   hebi: { file: 'roads/hebi.json', name: 'Hebizaka', for: 'Drifters', about: 'The snake. Nine wide hairpins in a row down the mountain, with a flick between each one.', road: 'road-pass' },
-  tsukikage: { file: 'roads/tsukikage.json', name: 'Tsukikage Pass', for: 'All-rounders', about: 'Up one side of the mountain and down the other. Tight, with one long run at the top where you can open it up.', road: 'road-pass' },
+  tsukikage: { file: 'roads/tsukikage.json', name: 'Tsukikage Pass', battle: 'Mountain battle', for: 'All-rounders', about: 'Up one side of the mountain and down the other. Tight, with one long run at the top where you can open it up.', road: 'road-pass' },
   oboro: { file: 'roads/oboro.json', name: 'Oboro Line', for: 'Flow', about: 'Faster bends that link together, still buried in the forest. Two places to stretch third gear.', road: 'road-pass' },
 }, TEX = {}, TILES = { road: 12, shoulder: 4, ground: 7 };
 async function openRoad(id, bar) {
   const road = await fetch(ROADS[id].file).then((q) => { if (!q.ok) throw new Error('The road did not load'); return q.json(); }), set = { ...TEX, tile: TILES };
   if (road.style === 'pass') { if (!TEX.pass) { const [a, b, c, d] = await Promise.all([tex('tex/road-pass.png'), tex('tex/stone.png'), tex('tex/tallgrass.png', { flat: 1 }), tex('tex/overhang.png', { flat: 1 })]); TEX.pass = { road: a, stone: b, grass: c, lean: d }; } Object.assign(set, TEX.pass); } const own = ROADS[id].road; if (own) { if (!TEX['r-' + own]) TEX['r-' + own] = await tex('tex/' + own + '.png'); set.road = TEX['r-' + own]; }
   const w = await buildWorld(T, road, set, (v) => bar(0.1 + v * 0.9)); if (world) { scene.remove(world.group); world.dispose(); }
-  world = w; age(T, w.group); scene.add(w.group); scene.fog.near = isNight ? 30 : w.fog; scene.fog.far = isNight ? 380 : w.far; save.road = id; if (car) car.ground = w.ground; else car = new Car(E30, ride, w.ground); car.extra = w.contact; hud = makeHud($('dial'), w.S, w.length); title.road(w.S); rp = new Replay(w, ride);
+  world = w; age(T, w.group); scene.add(w.group); scene.fog.near = isNight ? 30 : w.fog; scene.fog.far = isNight ? 380 : w.far; save.road = id; if (car) car.ground = w.ground; else car = new Car(E30, ride, w.ground); car.extra = w.contact; hud = makeHud($('dial'), w.S, w.length); title.road(ROADS[id].name, ROADS[id].battle || 'Downhill battle'); rp = new Replay(w, ride);
 }
 let moving = false;
 async function goRoad(id) { // from Maps: load another road, then come back to its page
@@ -105,7 +105,7 @@ async function boot() {
   const [r, s, g, t, sky] = await Promise.all([tex('tex/road.png'), tex('tex/roadside.png'), tex('tex/grass.png'), tex('tex/trees.png', { flat: 1 }), tex('tex/sky.png', { flat: 1 })]); dome.material.map = sky; dome.material.needsUpdate = true;
   Object.assign(TEX, { road: r, shoulder: s, ground: g, tree: t, rail: railTex() });
   await openRoad(save.road, bar); view = await loadE30(T); scene.add(view.body, shadow, ...view.wheels); for (const o of view.wheels) o.fit(0.305, ride); for (const o of [view.body, shadow, marks, ...view.wheels]) age(T, o); apply(); respawn(save.s);
-  ghost = makeGhost(T, view, E30); scene.add(ghost.car); ghost.open(save.road); if (db) ghost.online(db); await titleRun(save.road); for (const i of ['goPlay', 'goMaps', 'goSet']) $(i).disabled = false; requestAnimationFrame(frame); window.ka = { tunes, get car() { return car; }, get world() { return world; }, goRoad, get save() { return save; }, get sound() { return sound; }, input, R, cam, scene, view, get rp() { return rp; }, get ghost() { return ghost; }, get demo() { return demo; }, get menu() { return menu; }, run, get result() { return result; }, get intro() { return intro; }, get shop() { return shop; }, get ride() { return ride; }, get inShop() { return inShop; }, get bench() { return bench; }, revs, refit };
+  ghost = makeGhost(T, view, E30); scene.add(ghost.car); ghost.open(save.road); if (db) ghost.online(db); await titleRun(save.road); for (const i of ['goPlay', 'win', 'goSet']) $(i).disabled = false; requestAnimationFrame(frame); window.ka = { tunes, get car() { return car; }, get world() { return world; }, goRoad, get save() { return save; }, get sound() { return sound; }, input, R, cam, scene, view, get rp() { return rp; }, get ghost() { return ghost; }, get demo() { return demo; }, get menu() { return menu; }, run, get result() { return result; }, get intro() { return intro; }, get shop() { return shop; }, get ride() { return ride; }, get inShop() { return inShop; }, get bench() { return bench; }, revs, refit };
 }
 // A run: from the start banner to the finish banner in one go. Teleporting ends it; being put back on the road does not.
 const run = { score: 0, on: false, armed: false, t: 0, at: 0, split: [0, 0, 0] };
@@ -192,7 +192,7 @@ function begin(at) { if (going || !car) return; try { if (!sound) { tunes.wake()
 function toMenu() { if (going) return; cutTape(); keep(); push(); letGo(); if (sound) sound.volume(0); curtain(() => { menu = true; paused = true; intro = null; wipe(); document.body.classList.add('menu'); $('phone').hidden = true; $('hud').hidden = true; $('title').hidden = false; if (demo.n > 2) demo.start(STOCK); size(); last = 0; }); }
 const wipe = () => { for (const s of puffs) { s.life = 0; s.visible = false; } };
 function panel(p) { phone(true); page(p); }
-$('drive').onclick = () => begin(); $('goTT').onclick = () => begin(12); $('goPlay').onclick = () => panel('play'); $('goMaps').onclick = () => panel('map'); $('goShop').onclick = openShop; $('goSet').onclick = () => panel('set');
+$('drive').onclick = () => begin(); $('goTT').onclick = () => begin(12); $('goPlay').onclick = () => panel('play'); $('win').onclick = $('goMaps').onclick = () => panel('map'); $('goSet2').onclick = () => panel('set'); $('goShop').onclick = openShop; $('goSet').onclick = () => panel('set');
 /* ---------- the tuning shop ---------- */
 let shop = null, inShop = false, sayT = 0, opening = false;
 const cr = (v) => Math.floor(v).toLocaleString('en-US') + ' CR', tell = (t) => { $('shopSay').textContent = t; $('shopSay').hidden = !t; sayT = t ? 3 : 0; };
