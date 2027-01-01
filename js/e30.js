@@ -43,7 +43,7 @@ export async function loadE30(T) {
       if (ws > 1e-4) { pc /= ws; raw /= ws; body /= ws; glass /= ws; } else pc = raw = vec3(0.06);
       float red = (1.0 - body) * smoothstep(1.7, 2.6, raw.r / max(raw.g, 0.02)) * smoothstep(0.22, 0.4, raw.r) * step(0.5, w4) * step(0.62, vP.y); // the red of the tail lamps
       float well = step(abs(vP.x), 0.70) * step(min(distance(vP.yz, vec2(0.3, ${d.wheels.fz.toFixed(3)})), distance(vP.yz, vec2(0.3, ${d.wheels.rz.toFixed(3)}))), 0.42); // inside the wheel wells is dark
-      diffuseColor.rgb = well < 0.5 ? mix(pc * lit * uShade, vec3(1.0, 0.16, 0.08) * (0.55 + pc.r), red * max(uBrake, 0.3)) : vec3(0.045);`);
+      diffuseColor.rgb = well < 0.5 ? mix(pc * lit * uShade, vec3(1.0, 0.16, 0.08) * (0.55 + pc.r), red * max(uBrake, 0.18)) : vec3(0.045);`);
   };
   const bulge = 'rn + abs(rn.x) * vec3(0.0, (position.y - 0.62) * 0.95, position.z * 0.2) + abs(rn.y) * vec3(position.x * 0.95, 0.0, position.z * 0.24) + abs(rn.z) * vec3(position.x * 0.55, (position.y - 0.62) * 0.8, 0.0)';
   for (const m of [mat, calm]) gloss(m, { attr: 'attribute vec3 rn;', normal: bulge, power: 'mix(mix(0.22, 1.0, body), 0.85, glass)', glass: 'glass', along: 'spot.z' });

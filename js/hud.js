@@ -74,7 +74,7 @@ export function makeHud(canvas, S, length) {
     const a = on ? '#3c4049' : '#ffffff', b = on ? '#9aa1b0' : '#7c8290'; block(a, x + 2, y + 2, w - 4, 1, q); block(a, x + 2, y + 2, 1, h - 4, q); block(b, x + 2, y + h - 3, w - 4, 1, q); block(b, x + w - 3, y + 2, 1, h - 4, q);
     const cx = x + (w >> 1), cy = y + (h >> 1);
     for (let n = 0; n < 9; n++) { const c = '#15161a'; if (i === 'left') block(c, cx - 5 + n, cy - n, 1, n * 2 + 1, q); if (i === 'right') block(c, cx + 4 - n, cy - n, 1, n * 2 + 1, q); if (i === 'up') block(c, cx - n, cy - 5 + n, n * 2 + 1, 1, q); if (i === 'down') block(c, cx - n, cy + 4 - n, n * 2 + 1, 1, q); }
-    q.save(); q.beginPath(); q.rect(x, y, w, h + 1); q.clip(); q.globalCompositeOperation = 'destination-in'; q.fillStyle = `rgba(0,0,0,${on ? 0.6 : 0.4})`; q.fillRect(x, y, w, h + 1); q.restore(); // the arrow buttons are see-through, a little less so while held
+    q.save(); q.beginPath(); q.rect(x, y, w, h + 1); q.clip(); q.globalCompositeOperation = 'destination-in'; q.fillStyle = `rgba(0,0,0,${i === 'left' || i === 'right' ? (on ? 0.45 : 0.28) : on ? 0.6 : 0.4})`; q.fillRect(x, y, w, h + 1); q.restore(); // the arrow buttons are see-through, a little less so while held
   }
   function base() { // everything that does not move
     layout(); still = document.createElement('canvas'); still.width = W; still.height = H; const q = still.getContext('2d'), n = Math.max(1, Math.floor(S.length / 900));
@@ -120,5 +120,5 @@ export function makeHud(canvas, S, length) {
     if (a > 3.2) small('againBtn', el('againBtn').matches(':active'), g);
   }
   return { size, draw(d) { draw(d); if (!W) return; out.clearRect(0, 0, W, H); out.drawImage(small0, 0, 0); // stretched softly from its own small size, like an old console on a TV
-    { out.imageSmoothingEnabled = true; for (const p of Object.values(L.film ? {} : L.pads)) { const [x, y, w, h] = p, hw = Math.ceil(w * 0.62), hh = Math.ceil(h * 0.62); mush.width = hw; mush.height = hh; mq.imageSmoothingEnabled = true; mq.drawImage(small0, x - 1, y - 1, w + 2, h + 2, 0, 0, hw, hh); out.clearRect(x - 1, y - 1, w + 2, h + 2); out.drawImage(mush, x - 1, y - 1, w + 2, h + 2); } } }, /* the buttons go through an even smaller copy, so they come out mushy */ get wide() { return wide; }, redo() { still = null; } };
+    { out.imageSmoothingEnabled = true; for (const [i, p] of Object.entries(L.film ? {} : L.pads)) { const [x, y, w, h] = p, z = i === 'hand' || i === 'brk' || i === 'gas' ? 0 : 0.62; if (!z) continue; const hw = Math.ceil(w * z), hh = Math.ceil(h * z); mush.width = hw; mush.height = hh; mq.imageSmoothingEnabled = true; mq.drawImage(small0, x - 1, y - 1, w + 2, h + 2, 0, 0, hw, hh); out.clearRect(x - 1, y - 1, w + 2, h + 2); out.drawImage(mush, x - 1, y - 1, w + 2, h + 2); } } }, /* the arrow buttons go through an even smaller copy, so they come out mushy */ get wide() { return wide; }, redo() { still = null; } };
 }
