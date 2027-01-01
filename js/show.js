@@ -1,5 +1,6 @@
 // The start countdown and the replay. Looks only: both just watch the car.
-import { Car, E30 } from './physics.js';
+import { Car } from './physics.js';
+import { BASE } from './cars.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, ease = (t) => t * t * (3 - 2 * t);
 
 /* ---------- start: seconds since Drive was pressed ---------- */
@@ -20,7 +21,7 @@ export function introCamera(cam, t, p, yaw, side, chase, tall) {
 const F = 50, KEEP = 480; // numbers per moment; seconds kept: eight minutes, longer than any full run
 const ORDER = ['road', 'road', 'road', 'high', 'front', 'rear', 'heli', 'road', 'road', 'high', 'road', 'rear', 'heli'], LAST = { road: 4.2, high: 4.6, front: 1.9, rear: 2.2, heli: 5.5 };
 export class Replay {
-  constructor(world, setup, film) { this.world = world; this.max = film ? film.length / F : KEEP * 32; this.buf = film || new Float32Array(F * this.max); this.n = film ? this.max : 0; this.head = 0; this.clock = 0; this.due = 0; this.jump = 1; this.on = false; this.ghost = new Car(E30, setup, world.ground); this.look = [0, 0, 0]; }
+  constructor(world, setup, film) { this.world = world; this.max = film ? film.length / F : KEEP * 32; this.buf = film || new Float32Array(F * this.max); this.n = film ? this.max : 0; this.head = 0; this.clock = 0; this.due = 0; this.jump = 1; this.on = false; this.ghost = new Car(BASE, setup, world.ground); this.look = [0, 0, 0]; }
   // a run stored in a file, for the title screen
   load(d) { d.rows.forEach((q, i) => { const o = this.buf.subarray(i * F, i * F + F); q.forEach((v, j) => { o[j] = v / (j < 18 ? d.head[j] : d.wheel[(j - 18) % 8]); }); }); this.n = d.rows.length; this.head = this.n % this.max; return this; }
   // everything so far, oldest first, to keep

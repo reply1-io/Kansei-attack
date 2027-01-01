@@ -93,7 +93,8 @@ export class Car {
     if (g > 0 && d < 0 && Math.abs(this.axle()) * this.ratio(g) * RPM > this.spec.limiter + 250) return false;
     if (g < 0 && this.forward > 2) return false; if (g > 0 && this.forward < -2) return false;
     this.want = g; this.shiftT = (d > 0 ? 0.24 : 0.2) * (this.setup.gearbox ? 0.35 : 1); return true; }
-  axle() { return (this.wheels[2].om + this.wheels[3].om) / 2; }
+  get driven() { return this.spec.drive === 'fwd' ? 0 : 2; } // the first of the two wheels the engine turns
+  axle() { const d = this.driven; return (this.wheels[d].om + this.wheels[d + 1].om) / 2; }
 
   step(input) {
     const dt = STEP, c = this.spec, S = this.setup, T = this.tire, W = this.wheels, R = this.R, v = this.v, w = this.w, p = this.p, fwd = this.forward, spd = Math.abs(fwd);
@@ -171,7 +172,7 @@ export class Car {
     }
 
     // ---- brakes, engine, clutch and limited-slip diff. Solved as impulses so nothing can blow up
-    const I = c.wheelInertia, abs = (h) => (spd > 3 && h.slipX * Math.sign(fwd) < -0.13 * spd ? 0.15 : 1);
+    const D = this.driven, I = c.wheelInertia, abs = (h) => (spd > 3 && h.slipX * Math.sign(fwd) < -0.13 * spd ? 0.15 : 1);
     for (let i = 0; i < 4; i++) { const h = W[i]; h.om += (C[i].tq || 0) * dt / I; }
     if (this.shiftT > 0) { this.shiftT -= dt; if (this.shiftT < (S.gearbox ? 0.042 : 0.12)) this.gear = this.want; }
     const gr = this.hold ? 0 : this.ratio(this.gear), rpm = this.rpm; /* hold: clutch in on the start line, so the engine revs freely */ if (rpm > c.limiter) this.cut = true; else if (rpm < c.resume) this.cut = false;
@@ -180,10 +181,10 @@ export class Car {
     if (gr && !shifting) {
       const ax = this.axle(), side = ax * gr * RPM, bite = side > 1300 ? 1 : clamp((rpm - 1000) / 2100, 0, 1), cap = c.clutch * bite, ie = c.engineInertia;
       const t = clamp((this.eng - ax * gr) / dt / (1 / ie + gr * gr / (2 * I)), -cap, cap); this.drive = t * gr; this.eng -= t * dt / ie;
-      const half = t * gr * (t > 0 === gr > 0 ? c.efficiency : 1) / 2 * dt / I; W[2].om += half; W[3].om += half;
+      const half = t * gr * (t > 0 === gr > 0 ? c.efficiency : 1) / 2 * dt / I; W[D].om += half; W[D + 1].om += half;
     } else { this.drive = 0; if (shifting && gr) { const tg = clamp(this.axle() * this.ratio(this.want) * RPM, c.idle, c.limiter) / RPM; this.eng += (tg - this.eng) * Math.min(1, dt * 16); } }
     if (this.eng < 700 / RPM) this.eng = 700 / RPM;
-    { const lk = c.lsdPreload + c.lsdLock * Math.abs(this.drive), t = clamp((W[2].om - W[3].om) / dt * I / 2, -lk, lk) * dt / I; W[2].om -= t; W[3].om += t; }
+    { const lk = c.lsdPreload + c.lsdLock * Math.abs(this.drive), t = clamp((W[D].om - W[D + 1].om) / dt * I / 2, -lk, lk) * dt / I; W[D].om -= t; W[D + 1].om += t; }
     for (let i = 0; i < 4; i++) { const h = W[i]; let b = this.brake * (h.front ? c.brakeF : c.brakeR) * Math.max(1, T.mu / 1.08) * abs(h); if (!h.front && input.hand) b += c.handbrake; if (hold) b += 900; const j = b * dt / I; h.om = Math.abs(h.om) <= j ? 0 : h.om - Math.sign(h.om) * j; h.spin += h.om * dt; }
 
     // ---- air, plus a very light hand on big slides. It will not save you: hold the gas and it spins

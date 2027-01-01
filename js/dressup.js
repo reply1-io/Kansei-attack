@@ -5,7 +5,7 @@ import { softNormals } from './soft.js';
 import { makeSheets } from './livery.js';
 const SUN = [0.35, 0.83, 0.43], S = 100, W = 600, H = 972; // the livery sheet is half the size of the car's own paint sheet, laid out the same
 const lit = (n) => 0.6 + 0.4 * Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]) + 0.05 * n[1];
-export async function makeDressup(T, shell, wheels) {
+export async function makeDressup(T, shell, CAR) {
   const kits = await fetch('cars/kits.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   const root = new T.Group(); root.position.copy(shell.position); let shade = 1;
   const shiny = (m, power) => gloss(m, { attr: '', normal: 'normal + vec3(position.x * 0.4, 0.0, position.z * 0.1) * abs(normal.y)', power, along: 'spot.z' });
@@ -21,10 +21,10 @@ export async function makeDressup(T, shell, wheels) {
   const board = document.createElement('canvas'); board.width = 64; board.height = 48; const boardTex = new T.CanvasTexture(board); boardTex.magFilter = T.NearestFilter; boardTex.minFilter = T.LinearFilter; const boardMat = new T.MeshBasicMaterial({ map: boardTex, side: T.DoubleSide }); boardMat.userData.straight = true;
   const MAKE = {
     lip: () => kit('lip', 'lip'), side: () => kit('side', 'side'), wing: () => kit('wing', 'wing'),
-    tow(v) { const g = new T.Group(), one = (z, y) => { g.add(flat(new T.TorusGeometry(0.046, 0.013, 6, 12), paintMat('tow'), '#fff', [0.42, y, z], [0, 0, 0])); g.add(flat(new T.BoxGeometry(0.03, 0.03, 0.09), paintMat('tow'), '#fff', [0.42, y + 0.05, z - Math.sign(z) * 0.04])); }; one(1.86, 0.31); if (v === 'both') one(-2.27, 0.37); return g; },
+    tow(v) { const g = new T.Group(), one = (z, y) => { g.add(flat(new T.TorusGeometry(0.046, 0.013, 6, 12), paintMat('tow'), '#fff', [0.42, y, z], [0, 0, 0])); g.add(flat(new T.BoxGeometry(0.03, 0.03, 0.09), paintMat('tow'), '#fff', [0.42, y + 0.05, z - Math.sign(z) * 0.04])); }; one(CAR.tow[0], CAR.tow[1]); if (v === 'both') one(CAR.tow[2], CAR.tow[3]); return g; },
     pins() { const g = new T.Group(); for (const s of [-1, 1]) { const y = topAt(s * 0.5, 1.5); g.add(flat(new T.CylinderGeometry(0.03, 0.03, 0.008, 10), trim, '#c9ccd2', [s * 0.5, y + 0.004, 1.5])); g.add(flat(new T.CylinderGeometry(0.008, 0.008, 0.045, 6), trim, '#e8eaee', [s * 0.5, y + 0.02, 1.5])); } return g; },
-    numbers(v, look) { const g = new T.Group(); for (const s of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(look.numberW, look.numberH), boardMat); m.position.set(s * 0.799, 0.6, -0.12); m.rotation.y = s * Math.PI / 2; g.add(m); } return g; },
-    exhaust(v) { const r = v === 'race' ? 0.05 : 0.04, g = new T.Group(); g.add(flat(new T.CylinderGeometry(r, r, 0.2, 12, 1, true), trim, '#b9bcc4', [0.47, 0.235, -2.27], [Math.PI / 2, 0, 0])); g.add(flat(new T.CircleGeometry(r * 0.95, 12), trim, '#08080a', [0.47, 0.235, -2.33], [0, Math.PI, 0])); return g; },
+    numbers(v, look) { const g = new T.Group(); for (const s of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(look.numberW, look.numberH), boardMat); m.position.set(s * CAR.board[0], CAR.board[1], CAR.board[2]); m.rotation.y = s * Math.PI / 2; g.add(m); } return g; },
+    exhaust(v) { const [tx, ty, tz] = CAR.tip, r = v === 'race' ? 0.05 : 0.04, g = new T.Group(); g.add(flat(new T.CylinderGeometry(r, r, 0.2, 12, 1, true), trim, '#b9bcc4', [tx, ty, tz], [Math.PI / 2, 0, 0])); g.add(flat(new T.CircleGeometry(r * 0.95, 12), trim, '#08080a', [tx, ty, tz - 0.06], [0, Math.PI, 0])); return g; },
   };
   const now = {}, free = (o) => o.traverse((m) => { if (m.geometry) m.geometry.dispose(); });
   // the livery sheet: solid = painted stripes and panels, half see-through = the banner on the glass
@@ -32,9 +32,9 @@ export async function makeDressup(T, shell, wheels) {
   const V = { L: [0, 0, 2, 1], R: [0, 244, 2, 1], T: [0, 488, 2, 0], F: [0, 732, 0, 1], B: [244, 732, 0, 1] }, RANGE = [[-1.2, 1.2], [-0.2, 2.2], [-3, 3]];
   const rect = (v, u0, u1, v0, v1) => { const [x, y, a, b] = V[v]; g.save(); g.beginPath(); g.rect(x, y, (RANGE[a][1] - RANGE[a][0]) * S, (RANGE[b][1] - RANGE[b][0]) * S); g.clip(); g.fillRect(Math.round(x + (u0 - RANGE[a][0]) * S), Math.round(y + (RANGE[b][1] - v1) * S), Math.round((u1 - u0) * S), Math.round((v1 - v0) * S)); g.restore(); };
   function livery(look, banner) { const list = look.livery || [], id = JSON.stringify([list, look.stripe, look.panel, banner]); if (id === drawn) return; drawn = id; g.clearRect(0, 0, W, H); const on = (k) => list.includes(k);
-    g.fillStyle = look.panel; if (on('lower')) { rect('L', -3, 3, -0.2, 0.62); rect('R', -3, 3, -0.2, 0.62); rect('F', -1.2, 1.2, -0.2, 0.5); rect('B', -1.2, 1.2, -0.2, 0.5); } if (on('roof')) rect('T', -1.2, 0.09, -0.62, 0.62); if (on('hood')) rect('T', 0.68, 3, -1.2, 1.2);
+    g.fillStyle = look.panel; if (on('lower')) { rect('L', -3, 3, -0.2, 0.62); rect('R', -3, 3, -0.2, 0.62); rect('F', -1.2, 1.2, -0.2, 0.5); rect('B', -1.2, 1.2, -0.2, 0.5); } if (on('roof')) rect('T', CAR.roof[0], CAR.roof[1], -CAR.roof[2], CAR.roof[2]); if (on('hood')) rect('T', CAR.hood, 3, -1.2, 1.2);
     g.fillStyle = look.stripe; const over = (a, b) => { rect('T', -3, 3, a, b); rect('F', a, b, -0.2, 2.2); rect('B', a, b, -0.2, 2.2); }; if (on('twin')) { over(0.09, 0.25); over(-0.25, -0.09); } if (on('center')) over(-0.16, 0.16); if (on('side')) for (const q of ['L', 'R']) { rect(q, -3, 3, 0.6, 0.67); rect(q, -3, 3, 0.69, 0.71); }
-    if (banner !== 'none') { const c = banner === 'dark' ? 'rgba(18,20,24,0.5)' : 'rgba(240,240,236,0.5)', clear = (...a) => { g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; rect(...a); g.globalCompositeOperation = 'source-over'; g.fillStyle = c; rect(...a); }; clear('F', -1.2, 1.2, 1.17, 1.34); clear('T', 0.05, 0.24, -1.2, 1.2); }
+    if (banner !== 'none') { const c = banner === 'dark' ? 'rgba(18,20,24,0.5)' : 'rgba(240,240,236,0.5)', clear = (...a) => { g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; rect(...a); g.globalCompositeOperation = 'source-over'; g.fillStyle = c; rect(...a); }; clear('F', -1.2, 1.2, CAR.banner[0], CAR.banner[1]); clear('T', CAR.banner[2], CAR.banner[3], -1.2, 1.2); }
     has.value = id === '[[],"' + look.stripe + '","' + look.panel + '","none"]' ? 0 : 1; sheet.needsUpdate = true; }
   function number(look) { const q = board.getContext('2d'); q.fillStyle = '#f2f1ea'; q.fillRect(0, 0, 64, 48); q.strokeStyle = '#141518'; q.lineWidth = 2; q.strokeRect(1, 1, 62, 46); q.fillStyle = '#141518'; q.font = 'bold 40px Arial,Helvetica,sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(String(look.number), 32, 26); boardTex.needsUpdate = true; }
   const tone = (v) => { for (const m of Object.values(paints)) m.color.copy(m.tone).multiplyScalar(v); trim.color.setScalar(v); boardMat.color.setScalar(v); };

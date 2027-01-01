@@ -1,15 +1,16 @@
 // Racing the Kansei Runners. Their driver (js/driver.js) gets a real car, built exactly like yours, and the same road at the same time.
 // Also here: the two cars touching, and the time he sets on his own, which is what the Kansei medal is worth in your car.
-import { Car, E30, STEP } from './physics.js';
+import { Car, STEP } from './physics.js';
+import { BASE } from './cars.js';
 import { Driver, racingLine } from './driver.js';
 export const TEAM = 'The Kansei Runners', PUSH = 0.855, CUSHION = 0.9; // PUSH: how much of the grip he dares to use. CUSHION: seconds added to his own time for the medal, so he always earns it
 export const WIN = { first: 8000, again: 2500 }; // CR for beating him, the first time on a road and after that
 export const LINE = { from: 52, end: 26 }; // the start line, and how far before the end of the road the finish is
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), BOX = { x: 0.82, z: 2.12, mid: -0.12 };
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sizeOf = (c) => { const b = c.spec.box; return b ? { x: b.x, z: (b.front - b.rear) / 2, mid: (b.front + b.rear) / 2 } : { x: 0.82, z: 2.12, mid: -0.12 }; };
 // two cars touching: both are boxes seen from above. A shove and a scrape, and both cars feel all of it
 export function touch(a, b) {
   const dx = b.p[0] - a.p[0], dz = b.p[2] - a.p[2]; if (dx * dx + dz * dz > 25 || Math.abs(a.p[1] - b.p[1]) > 1.4) return 0;
-  const box = (c) => { const R = c.R, l = Math.hypot(R[6], R[8]) || 1, f = [R[6] / l, R[8] / l]; return { c: [c.p[0] + f[0] * BOX.mid, c.p[2] + f[1] * BOX.mid], f, s: [f[1], -f[0]] }; }, A = box(a), B = box(b), D = [B.c[0] - A.c[0], B.c[1] - A.c[1]], dot = (p, q) => p[0] * q[0] + p[1] * q[1];
+  const BOX = sizeOf(a), box = (c) => { const R = c.R, l = Math.hypot(R[6], R[8]) || 1, f = [R[6] / l, R[8] / l]; return { c: [c.p[0] + f[0] * BOX.mid, c.p[2] + f[1] * BOX.mid], f, s: [f[1], -f[0]] }; }, A = box(a), B = box(b), D = [B.c[0] - A.c[0], B.c[1] - A.c[1]], dot = (p, q) => p[0] * q[0] + p[1] * q[1];
   let pen = 1e9, n = null; for (const ax of [A.f, A.s, B.f, B.s]) { const r = (q) => Math.abs(dot(q.f, ax)) * BOX.z + Math.abs(dot(q.s, ax)) * BOX.x, d = dot(D, ax), e = r(A) + r(B) - Math.abs(d); if (e <= 0) return 0; if (e < pen) { pen = e; n = d < 0 ? [-ax[0], -ax[1]] : ax; } } // n points from a to b
   let px = 0, pz = 0, m = 0; for (const [p, q] of [[A, B], [B, A]]) for (const i of [-1, 1]) for (const j of [-1, 1]) { const x = p.c[0] + p.f[0] * j * BOX.z + p.s[0] * i * BOX.x, z = p.c[1] + p.f[1] * j * BOX.z + p.s[1] * i * BOX.x, e = [x - q.c[0], z - q.c[1]]; if (Math.abs(dot(e, q.f)) <= BOX.z + 0.01 && Math.abs(dot(e, q.s)) <= BOX.x + 0.01) { px += x; pz += z; m++; } } if (m) { px /= m; pz /= m; } else { px = (A.c[0] + B.c[0]) / 2; pz = (A.c[1] + B.c[1]) / 2; }
   const ra = [px - a.p[0], pz - a.p[2]], rb = [px - b.p[0], pz - b.p[2]], Ia = a.spec.inertia[1], Ib = b.spec.inertia[1], ma = a.spec.mass, mb = b.spec.mass, at = (c, r) => [c.v[0] + c.w[1] * r[1], c.v[2] - c.w[1] * r[0]]; // how fast each car is moving at the spot where they touch
@@ -19,7 +20,7 @@ export function touch(a, b) {
 const grid = (world, side) => { const q = world.spawn(12), s = world.S[world.nearest(q.x, q.z).i], o = s.w * 0.22 * side, x = s.x - s.tz * o, z = s.z + s.tx * o; return { x, z, y: world.height(x, z), yaw: q.yaw }; };
 const LINES = new WeakMap(), lineOf = (world) => { if (!LINES.has(world)) LINES.set(world, racingLine(world)); return LINES.get(world); };
 export class Rival {
-  constructor(world, setup, push = PUSH) { this.world = world; this.car = new Car(E30, setup, world.ground); this.car.auto = true; this.car.extra = world.contact; this.brain = new Driver(world, this.car, lineOf(world), push); this.reset(); }
+  constructor(world, setup, push = PUSH) { this.world = world; this.car = new Car(BASE, setup, world.ground); this.car.auto = true; this.car.extra = world.contact; this.brain = new Driver(world, this.car, lineOf(world), push); this.reset(); }
   reset() { const q = grid(this.world, -1); this.car.place(q.x, q.y, q.z, q.yaw); this.t = 0; this.time = 0; this.stuck = 0; this.done = false; this.back = 0; this.brain.think(); }
   get s() { return this.brain.s; }
   step(foe) { // one step of the physics

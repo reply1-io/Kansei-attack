@@ -14,7 +14,7 @@ export const OPTIONS = {
   handbrake: [['stock', 'Stock', 0, 'Cable handbrake. Good enough to tuck the tail in.'], ['hydro', 'Hydraulic', 300, 'Locks the rears instantly and hard. Made for drift entries.']],
   angle: [['stock', 'Stock', 0, '36 degrees of steering lock.'], ['kit', 'Angle kit', 650, 'Modified knuckles. 48 degrees, to hold bigger angles.'], ['full', 'Full lock', 1300, '58 degrees. Huge angle, twitchy at speed.']],
   // ---- engine
-  engine: [['m20', 'M20B25', 0, 'The 325i\'s own straight six.'], ['s14', 'S14B23', 8000, 'From the BMW M3 (E30). Four cylinders that love to rev.'], ['k20', 'K20A', 9000, 'From the Honda Integra Type R. Light, and screams to 8,400.'], ['1jz', '1JZ-GTE', 14000, 'From the Toyota Chaser. Factory turbo, huge torque in the middle.'], ['s50', 'S50B32', 16000, 'From the BMW E36 M3 Evolution. Torque everywhere.'], ['s54', 'S54B32', 20000, 'From the BMW E46 M3. A throttle body per cylinder and an 8,000 redline.'], ['f129', 'Tipo F129', 30000, 'From the Ferrari F355. A flat-plane V8. Yes, really.']],
+  engine: [['m20', 'M20B25', 0, 'The 325i\'s own straight six.'], ['s14', 'S14B23', 8000, 'From the BMW M3 (E30). Four cylinders that love to rev.'], ['k20', 'K20A', 9000, 'From the Honda Integra Type R. Light, and screams to 8,400.'], ['k24', 'K24A2', 7000, 'From the Acura TSX. Less scream than the K20, a lot more shove everywhere.'], ['1jz', '1JZ-GTE', 14000, 'From the Toyota Chaser. Factory turbo, huge torque in the middle.'], ['s50', 'S50B32', 16000, 'From the BMW E36 M3 Evolution. Torque everywhere.'], ['s54', 'S54B32', 20000, 'From the BMW E46 M3. A throttle body per cylinder and an 8,000 redline.'], ['f129', 'Tipo F129', 30000, 'From the Ferrari F355. A flat-plane V8. Yes, really.']],
   intake: [['stock', 'Stock airbox', 0, 'Quiet factory airbox and paper filter.'], ['pod', 'Pod filter', 120, 'Open cone filter. A little more up top and an audible gulp of air.'], ['itb', 'ITBs', 2800, 'Individual throttle bodies. About 15 more hp and a deep howl.']],
   cams: [['stock', 'Stock cams', 0, 'A smooth idle and torque from low down.'], ['street', 'Street cams', 900, 'About 8% more power up top for a little torque lost low down.'], ['track', 'Track cams', 1900, 'About 16% more power up top. Soft low down, and a lumpy idle.']],
   internals: [['stock', 'Stock internals', 0, 'Fine as it comes, but boost would break it.'], ['forged', 'Forged internals', 2500, 'Forged pistons and rods. You need these before a turbo.']],
@@ -47,9 +47,10 @@ export const ENGINES = {
   s50: { hp: 317, voice: 's50', kg: 200, inertia: 0.17, idle: 895, limiter: 7650, torque: [[0, 150], [800, 220], [1500, 280], [2500, 330], [3250, 350], [4500, 345], [5500, 335], [6500, 318], [7400, 305], [7650, 290], [8000, 250]], liters: 3.2 },
   s54: { hp: 333, voice: 's54', kg: 215, inertia: 0.11, idle: 895, limiter: 8050, torque: [[0, 150], [800, 215], [1500, 270], [2500, 315], [3500, 340], [4900, 365], [6000, 355], [7000, 335], [7900, 302], [8050, 290], [8500, 240]], liters: 3.2 },
   f129: { hp: 375, voice: 'f129', kg: 170, inertia: 0.14, idle: 1045, limiter: 8600, torque: [[0, 140], [1000, 200], [2000, 250], [3000, 290], [4000, 320], [5000, 345], [6000, 363], [7000, 355], [7500, 345], [8250, 323], [8600, 305], [9000, 270]], liters: 3.5 },
+  k24: { hp: 200, voice: 'k24a', kg: 155, inertia: 0.15, idle: 795, limiter: 7300, torque: [[0, 110], [800, 150], [1500, 178], [2500, 205], [3500, 218], [4500, 232], [5500, 224], [6000, 220], [6800, 209], [7100, 198], [7300, 190], [7800, 160]], liters: 2.4 },
 };
 export const REV_MAX = 1750; // the most a tuned ECU can add to the rev limit
-export const STOCK_ENGINE_KG = 175;
+export const stockEngine = { kg: 175 }; // what the engine your car came with weighs
 export const STRIPES = [['twin', 'Twin stripes'], ['center', 'Center stripe'], ['side', 'Side stripe']], PANELS = [['roof', 'Roof'], ['hood', 'Hood'], ['lower', 'Lower body']];
 
 export const FIT0 = Object.fromEntries(Object.entries(OPTIONS).map(([k, l]) => [k, l[0][0]]));
