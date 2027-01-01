@@ -162,7 +162,7 @@ export class Car {
       const dirt = h.surf === 2 ? 0.55 : h.surf === 1 ? 0.72 : 1, end = h.front ? S.strutF : S.strutR;
       const own = T.ends[h.front ? 0 : 1], mu = (h.front ? 1 : REAR) * T.mu * own[0] * dirt * clamp(1 - 0.13 * (N / (T.loadRef * own[1]) - 1), 0.55, 1.18) * (1 + (end ? 0.008 : 0)), F = mu * N * curve(s, T.slide), q = s > 1e-6 ? F / s : 0, slow = clamp(1 - Math.abs(vf) / 3, 0, 1);
       let ff = q * sx + clamp(vs * 900 * slow, -mu * N * 0.3, mu * N * 0.3), fl = -q * sy - clamp(vl * 2500 * slow, -mu * N * 0.4, mu * N * 0.4);
-      fl *= 1 + crawl * clamp((s - 1) / 1.5, 0, 1); // a tire that has let go still holds on sideways at low speed, so a slow slide does not run wide. At 70 it slides like it always did
+      fl *= 1 + 0.3 * crawl * clamp((s - 1) / 1.5, 0, 1); // a tire that has let go still holds on sideways at low speed, so a slow slide does not run wide. At 70 it slides like it always did
       // camber: leaning the wheel in keeps the outside tire flat in a corner, but there is less rubber down for braking and power
       const cam = h.front ? S.camF : S.camR; if (cam) { const roll = Math.asin(clamp(R[0] * n[0] + R[1] * n[1] + R[2] * n[2], -1, 1)) * 57.3 * 0.8 * (h.side < 0 ? 1 : -1); fl *= flat(cam + roll) / flat(roll); ff *= Math.max(0.5, 1 - 0.0035 * cam * cam); }
       h.slip = s; h.slipX = vs; h.slipY = vl; k.tq = -ff * T.radius - Math.sign(h.om) * Math.min(1, Math.abs(h.om)) * N * T.radius * (h.surf === 2 ? 0.07 : 0.013);
