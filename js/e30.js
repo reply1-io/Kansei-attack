@@ -36,7 +36,7 @@ export async function loadE30(T) {
       float lod = floor(max(0.0, log2(max(length(dFdx(vP)), length(dFdy(vP))) * 67.0) + 0.3));
       vec3 nn = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); // doubled faces that point inward get the same paint and light as the outside
       if (abs(vP.x) < 0.45 && abs(nn.x) > 0.5) nn = vec3(0.0, 1.0, 0.0); // slivers in the middle of the car that face sideways: treat them as part of the top
-      float lit = 0.5 + 0.5 * max(0.0, dot(nn, vec3(0.35, 0.83, 0.43))) + 0.05 * nn.y - 0.16 * smoothstep(0.62, 0.2, vP.y);
+      float lit = 0.6 + 0.4 * max(0.0, dot(nn, vec3(0.35, 0.83, 0.43))) + 0.05 * nn.y;
       ${VIEWS.map((q, i) => `float w${i} = pow(max(0.0, dot(nn, vec3(${q.n.map((k) => k.toFixed(1)).join(', ')}))), 10.0);`).join('\n')}
       float ws = w0 + w1 + w2 + w3 + w4;
       vec3 pc = vec3(0.0), raw = vec3(0.0); { vec3 c, m, k; ${VIEWS.map((q, i) => `if (w${i} > 0.004) { c = ${at(q, 'uPaint')}; m = ${at(q, 'uMask')}; ${i === 4 ? 'vec2 lq = vec2((0.775 - abs(vP.x)) / 0.44, (vP.y - 0.55) / 0.195); if (lq.x > 0.0 && lq.x < 1.0 && lq.y > 0.0 && lq.y < 1.0) { vec4 lp = dot_(uLamp, lq, vec2(88.0, 39.0), max(0.0, lod - 1.0)); if (lp.a > 0.5) { c = lp.rgb; m = vec3(0.0); } }' : ''} raw += w${i} * c; k = mix(c, c * uTint, m.r); if (uHas > 0.5) { vec4 l = ${at(q, 'uLiv').replace(/\.rgb$/, '')}; if (l.a > 0.8) k = mix(k, c * l.rgb * 1.08, m.r); else if (l.a > 0.3) k = mix(k, l.rgb * 0.9, m.g); } pc += w${i} * k; body += w${i} * m.r; glass += w${i} * m.g; }`).join('\n')} }
