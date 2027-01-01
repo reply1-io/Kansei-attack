@@ -9,10 +9,10 @@ export function darken(s) {
   s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
   s.fragmentShader = `varying vec3 vWp; uniform float uNt, uRd; uniform vec3 uHp, uHf, uHs, uHu, uTp; uniform vec4 uSl[4];
   vec3 midnight(vec3 c, vec3 p) {
-    vec3 n = normalize(cross(dFdx(p), dFdy(p)) + 1e-6), q = p - uHp; float d = length(q), a = dot(q, uHf), x = abs(dot(q, uHs)) / max(a, 0.6), y = dot(q, uHu) / max(a, 0.6);
+    vec3 n = normalize(cross(dFdx(p), dFdy(p)) + 1e-6), q = p - uHp; float d = length(q), a = dot(q, uHf), x = abs(dot(q, uHs)) / (max(a, 0.0) + 2.6), y = dot(q, uHu) / max(a, 0.6);
     float gray = dot(c, vec3(0.3, 0.59, 0.11)), white = smoothstep(0.5, 0.78, min(c.r, min(c.g, c.b)));
     // low beams: wide and short, cut off just above the nose, with a little stray light into the trees
-    float beam = smoothstep(1.35, 0.12, x) * (smoothstep(0.1, -0.03, y) + 0.13 * smoothstep(0.55, 0.05, y)) * smoothstep(-0.4, 1.2, a) / (1.0 + d * d / 900.0), face = mix(0.5, 1.0, abs(dot(n, q / max(d, 0.1))));
+    float beam = exp(-x * x * 3.4) * (smoothstep(0.1, -0.03, y) + 0.13 * smoothstep(0.55, 0.05, y)) * smoothstep(-2.2, 3.2, a) / (1.0 + d * d / 900.0), face = mix(0.5, 1.0, abs(dot(n, q / max(d, 0.1))));
     vec3 light = vec3(0.034, 0.04, 0.056) + vec3(1.0, 0.9, 0.7) * beam * face * (1.45 + 1.3 * white);
     for (int i = 0; i < 4; i++) { vec3 l = uSl[i].xyz - p; float r = dot(l, l); light += vec3(0.78, 0.88, 1.0) * uSl[i].w * (0.25 + 0.75 * max(0.0, l.y) / sqrt(r + 0.1)) * (1.0 + 0.5 * white) / (1.0 + r / 42.0) * smoothstep(1500.0, 300.0, r); }
     vec3 t = p - uTp; light += vec3(1.0, 0.07, 0.04) * uRd * smoothstep(0.3, -0.9, dot(t, uHf)) / (1.0 + dot(t, t) / 2.2);
