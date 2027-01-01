@@ -17,20 +17,22 @@ export function introCamera(cam, t, p, yaw, side, chase, tall) {
 }
 
 /* ---------- replay ---------- */
-const F = 50, KEEP = 60, MAX = KEEP * 32; // numbers per moment; seconds kept
+const F = 50, KEEP = 480; // numbers per moment; seconds kept: eight minutes, longer than any full run
 const ORDER = ['road', 'road', 'road', 'high', 'front', 'rear', 'heli', 'road', 'road', 'high', 'road', 'rear', 'heli'], LAST = { road: 4.2, high: 4.6, front: 1.9, rear: 2.2, heli: 5.5 };
 export class Replay {
-  constructor(world, setup) { this.world = world; this.buf = new Float32Array(F * MAX); this.n = 0; this.head = 0; this.clock = 0; this.due = 0; this.jump = 1; this.on = false; this.ghost = new Car(E30, setup, world.ground); this.look = [0, 0, 0]; }
+  constructor(world, setup, film) { this.world = world; this.max = film ? film.length / F : KEEP * 32; this.buf = film || new Float32Array(F * this.max); this.n = film ? this.max : 0; this.head = 0; this.clock = 0; this.due = 0; this.jump = 1; this.on = false; this.ghost = new Car(E30, setup, world.ground); this.look = [0, 0, 0]; }
   // a run stored in a file, for the title screen
-  load(d) { d.rows.forEach((q, i) => { const o = this.buf.subarray(i * F, i * F + F); q.forEach((v, j) => { o[j] = v / (j < 18 ? d.head[j] : d.wheel[(j - 18) % 8]); }); }); this.n = d.rows.length; this.head = this.n % MAX; return this; }
+  load(d) { d.rows.forEach((q, i) => { const o = this.buf.subarray(i * F, i * F + F); q.forEach((v, j) => { o[j] = v / (j < 18 ? d.head[j] : d.wheel[(j - 18) % 8]); }); }); this.n = d.rows.length; this.head = this.n % this.max; return this; }
+  // everything so far, oldest first, to keep
+  film() { const o = new Float32Array(this.n * F); for (let i = 0; i < this.n; i++) o.set(this.row(i), i * F); return o; }
   clear() { this.n = this.head = 0; this.jump = 1; }
   cut() { this.jump = 1; }
   get seconds() { return this.n > 1 ? this.row(this.n - 1)[0] - this.row(0)[0] : 0; }
-  row(i) { const k = (this.head - this.n + i + MAX * 2) % MAX; return this.buf.subarray(k * F, k * F + F); }
+  row(i) { const k = (this.head - this.n + i + this.max * 2) % this.max; return this.buf.subarray(k * F, k * F + F); }
   record(car, dt) {
     if (this.clock > 3000) { this.clock = 0; this.clear(); } this.clock += dt; if (this.clock < this.due && this.clock > this.due - 1) return; this.due = this.clock + 1 / 31;
     const o = this.buf, k = this.head * F; let j = k; o[j++] = this.clock; for (const a of [car.p, car.q, car.v]) for (const x of a) o[j++] = x; for (const x of [car.eng, car.gear, car.brake, car.load, car.cut ? 1 : 0, car.shiftT, this.jump]) o[j++] = x; this.jump = 0;
-    for (const w of car.wheels) for (const x of [w.drop, w.steer, w.spin, w.slip, w.slipX, w.slipY, w.load, w.surf]) o[j++] = x; this.head = (this.head + 1) % MAX; this.n = Math.min(MAX, this.n + 1);
+    for (const w of car.wheels) for (const x of [w.drop, w.steer, w.spin, w.slip, w.slipX, w.slipY, w.load, w.surf]) o[j++] = x; this.head = (this.head + 1) % this.max; this.n = Math.min(this.max, this.n + 1);
     while (this.n > 2 && this.clock - this.row(0)[0] > KEEP) this.n--;
   }
   // put the ghost car where the real one was, t seconds into the recording
@@ -40,13 +42,13 @@ export class Replay {
     g.eng = m(11); g.gear = g.want = A[12]; g.brake = m(13); g.load = m(14); g.cut = A[15] > 0; g.shiftT = A[16];
     g.wheels.forEach((w, i) => { const o = 18 + i * 8; w.drop = m(o); w.steer = m(o + 1); w.spin = Math.abs(B[o + 2] - A[o + 2]) > 6 ? B[o + 2] : m(o + 2); w.slip = m(o + 3); w.slipX = m(o + 4); w.slipY = m(o + 5); w.load = m(o + 6); w.surf = A[o + 7]; }); return g;
   }
-  start(setup) { this.ghost.setSetup(setup); this.len = this.seconds; this.t = 0; this.on = true; this.direct(); this.shot = null; this.pose(0); }
+  start(setup) { this.ghost.setSetup(setup); this.len = this.seconds; this.t = 0; this.on = true; this.shots = []; this.plan = { t: 0, i: 0, flip: 1 }; this.direct(8); this.shot = null; this.pose(0); }
   stop() { this.on = false; }
   spot(t) { const g = this.pose(clamp(t, 0, this.len)); return [g.p[0], g.p[1] + 0.2, g.p[2], Math.atan2(g.R[6], g.R[8])]; }
-  // plan every shot before it plays: each roadside camera is tried in many places and the one that sees the car longest wins
-  direct() {
-    const W = this.world, S = W.S; this.shots = []; let t = 0, i = 0, flip = 1;
-    while (t < this.len - 0.05) {
+  // plan the shots a little before they play: each roadside camera is tried in many places and the one that sees the car longest wins
+  direct(until) {
+    const W = this.world, S = W.S; let { t, i, flip } = this.plan;
+    while (t < this.len - 0.05 && t < until) {
       let kind = ORDER[i++ % ORDER.length], d = LAST[kind]; if (this.len - t - d < 2) d = this.len - t; const path = Array.from({ length: 11 }, (_, k) => this.spot(t + d * k / 10)), far = Math.hypot(path[10][0] - path[0][0], path[10][2] - path[0][2]); let best = null;
       const seen = (c, move) => path.reduce((n, q) => n + (W.blocked(move ? c(q) : c, q) ? 0 : 1), 0) / 11;
       if ((kind === 'road' || kind === 'high') && far > 14) {
@@ -58,8 +60,9 @@ export class Replay {
       if (kind === 'heli') { for (let k = 0; k < 10; k++) { const a = path[0][3] + 2.2 + k * 0.628, c = (q) => [q[0] + Math.sin(a) * 13, q[1] + 6.8, q[2] + Math.cos(a) * 13], v = seen(c, 1) - k * 0.01; if (!best || v > best.v) best = { kind, v, a }; } }
       if (!best) best = { kind }; flip = -flip; this.shots.push({ ...best, kind, from: t, to: t + d }); t += d;
     }
+    this.plan = { t, i, flip };
   }
-  step(dt) { this.t += dt; if (this.t >= this.len) this.t = 0; return this.pose(this.t); }
+  step(dt) { this.t += dt; if (this.t >= this.len) this.t = 0; if (this.plan.t < this.len - 0.05 && this.plan.t < this.t + 5) this.direct(this.plan.t + 0.1); return this.pose(this.t); }
   get fade() { return clamp(Math.min(this.t / 0.4, (this.len - this.t) / 0.7), 0, 1); }
   camera(cam, dt, tall) {
     const g = this.ghost, p = g.p, W = this.world, s = this.shots.find((q) => this.t < q.to) || this.shots[0], fresh = s !== this.shot || this.t < 0.02, k = fresh ? 1 : 1 - Math.exp(-dt * 9), yaw = Math.atan2(g.R[6], g.R[8]); this.shot = s; let fov = tall ? 62 : 46, c;
