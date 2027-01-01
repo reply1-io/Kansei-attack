@@ -26,7 +26,7 @@ export function makeHud(canvas, S, length) {
 
   // the road seen from above, turned so it fills its box best
   const map = (() => { let best = null; for (let k = 0; k < 24; k++) { const a = k * Math.PI / 24, c = Math.cos(a), s = Math.sin(a); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < S.length; i += 20) { const x = -S[i].x * c - S[i].z * s, y = S[i].x * s - S[i].z * c; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const f = Math.max((x1 - x0) / 58, (y1 - y0) / 46); if (!best || f < best.f) best = { f, c, s, x0, y0, w: x1 - x0, h: y1 - y0 }; } return best; })();
-  let L = {}, place = 1;
+  let L = {}, place = 1; const mush = document.createElement('canvas'), mq = mush.getContext('2d');
   const spot = (x, z) => [L.map[0] + (-x * map.c - z * map.s - map.x0) / map.f, L.map[1] + (x * map.s - z * map.c - map.y0) / map.f];
   let face = 7000, red = 6400; const A = (r) => 2.1 + r / face * 3.57; // the gauge's last number and where the red starts. They follow the engine
   const TOPS = ['menuBtn', 'respawnBtn', 'againBtn'], PADS = ['left', 'right', 'hand', 'brk', 'gas', 'down', 'up'], el = (i) => document.getElementById(i);
@@ -85,7 +85,7 @@ export function makeHud(canvas, S, length) {
     for (let i = 0; i <= face / 1000; i++) { const p = pt(A(i * 1000), r - 14); gt('t', String(i), p[0], p[1] - 3, { on: q, mid: 1, c: ['#f8f8f2'] }); }
     for (const i of PADS) pad(i, false, q); if (!L.film) for (const i of TOPS) if (i !== 'againBtn') small(i, false, q);
   }
-  function size(w, h) { small0.width = W = w; small0.height = H = h; canvas.width = w * 2; canvas.height = h * 2; wide = w > h; still = null; }
+  function size(w, h) { small0.width = W = w; small0.height = H = h; canvas.width = w; canvas.height = h; wide = w > h; still = null; }
   function draw(d) { if (d.limit && d.limit - 200 !== red) { red = d.limit - 200; face = Math.max(7000, Math.ceil((d.limit - 50) / 1000) * 1000); still = null; } // d: rpm, gear, auto, speed, unit run {on, armed, t, split}, best, s, x, z, yaw
     if (!ready || !W) return; if (!still) base(); g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, H); g.drawImage(still, 0, 0);
     if (L.film) { if (d.t % 1.2 < 0.8) text('REPLAY', L.top[0], L.mid[1] + 6, [RED]); gt('m', 'Tap to go back', L.top[0], H - 20); } else {
@@ -119,5 +119,6 @@ export function makeHud(canvas, S, length) {
     if (a > 2.5) { const n = Math.round(r.pay * Math.min(1, (a - 2.5) / 1.1)); loud('+' + n + ' CR', c, y0 + (r.medal ? 94 : 72), GOLD.slice(0, 3)); }
     if (a > 3.2) small('againBtn', el('againBtn').matches(':active'), g);
   }
-  return { size, draw(d) { draw(d); if (!W) return; out.imageSmoothingEnabled = false; out.clearRect(0, 0, W * 2, H * 2); out.drawImage(small0, 0, 0, W * 2, H * 2); }, /* doubled with hard pixels, then stretched softly to match the picture behind it */ get wide() { return wide; }, redo() { still = null; } };
+  return { size, draw(d) { draw(d); if (!W) return; out.clearRect(0, 0, W, H); out.drawImage(small0, 0, 0); // stretched softly from its own small size, like an old console on a TV
+    { out.imageSmoothingEnabled = true; for (const p of Object.values(L.film ? {} : L.pads)) { const [x, y, w, h] = p, hw = Math.ceil(w * 0.62), hh = Math.ceil(h * 0.62); mush.width = hw; mush.height = hh; mq.imageSmoothingEnabled = true; mq.drawImage(small0, x - 1, y - 1, w + 2, h + 2, 0, 0, hw, hh); out.clearRect(x - 1, y - 1, w + 2, h + 2); out.drawImage(mush, x - 1, y - 1, w + 2, h + 2); } } }, /* the buttons go through an even smaller copy, so they come out mushy */ get wide() { return wide; }, redo() { still = null; } };
 }
