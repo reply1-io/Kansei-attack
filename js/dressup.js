@@ -6,7 +6,7 @@ import { makeSheets } from './livery.js';
 const SUN = [0.35, 0.83, 0.43], S = 100, W = 600, H = 972; // the livery sheet is half the size of the car's own paint sheet, laid out the same
 const lit = (n) => 0.6 + 0.4 * Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]) + 0.05 * n[1];
 export async function makeDressup(T, shell, CAR) {
-  const kits = await fetch('cars/kits.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  const kits = await fetch(CAR.kits).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   const root = new T.Group(); root.position.copy(shell.position); let shade = 1;
   const shiny = (m, power) => gloss(m, { attr: '', normal: 'normal + vec3(position.x * 0.4, 0.0, position.z * 0.1) * abs(normal.y)', power, along: 'spot.z' });
   const paints = {}; const paintMat = (slot) => paints[slot] || (paints[slot] = Object.assign(shiny(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), '0.9'), { tone: new T.Color('#fff') }));
@@ -16,16 +16,20 @@ export async function makeDressup(T, shell, CAR) {
   const flat = (geo, mat, col, at, rot) => { const g = geo.index ? geo.toNonIndexed() : geo, m = new T.Matrix4().makeRotationFromEuler(new T.Euler(...(rot || [0, 0, 0]))).setPosition(...at); g.applyMatrix4(m); const o = solid(new Float32Array(g.attributes.position.array), () => col, mat); geo.dispose(); return o; };
   // a kit piece: rounded, with the light painted in
   const kit = (name, slot) => { const k = kits[name], out = new T.Group(); if (!k) return out; const P = new Float32Array(k.v.length); for (let i = 0; i < P.length; i++) P[i] = k.v[i] / 2000; const N = softNormals(P), C = new Float32Array(P.length); for (let i = 0; i < P.length; i += 3) { const l = lit([N[i], N[i + 1], N[i + 2]]); C.set([l, l, l], i); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); out.add(new T.Mesh(g, paintMat(slot))); return out; };
+  // a kit piece that wears the same painted pictures as the body, so the paint, the shading and any vinyls run straight across it
+  const stamped = (name) => { const k = kits[name], out = new T.Group(); if (!k) return out; const P = new Float32Array(k.v.length); for (let i = 0; i < P.length; i++) P[i] = k.v[i] / 2000; const o = solid(P, null, shell.material), g = o.geometry; g.setAttribute('rn', g.attributes.normal.clone()); out.add(o); return out; };
   // where the skin of the car is, straight down from above
   const ray = new T.Raycaster(); const topAt = (x, z) => { const m = shell.matrixWorld.clone(); shell.matrixWorld.identity(); ray.set(new T.Vector3(x, 3, z), new T.Vector3(0, -1, 0)); const h = ray.intersectObject(shell, false)[0]; shell.matrixWorld.copy(m); return h ? h.point.y : 0.9; };
   const board = document.createElement('canvas'); board.width = 64; board.height = 48; const boardTex = new T.CanvasTexture(board); boardTex.magFilter = T.NearestFilter; boardTex.minFilter = T.LinearFilter; const boardMat = new T.MeshBasicMaterial({ map: boardTex, side: T.DoubleSide }); boardMat.userData.straight = true;
   const MAKE = {
-    lip: () => kit('lip', 'lip'), side: () => kit('side', 'side'), wing: () => kit('wing', 'wing'),
+    lip: (v) => (CAR.stamped ? stamped(v === 'track' ? 'lipTrack' : 'lipSport') : kit('lip', 'lip')), side: (v) => (CAR.stamped ? stamped(v === 'track' ? 'sideTrack' : 'sideSport') : kit('side', 'side')), wing: () => (CAR.stamped ? kit('wingSport', 'wing') : kit('wing', 'wing')),
+    rear() { const g = new T.Group(), k = kits.pipe; if (k) g.add(solid(new Float32Array(k.v.map((x) => x / 2000)), () => '#1a1b1e', trim)); return g; }, // chopped: what was behind the bumper
     tow(v) { const g = new T.Group(), one = (z, y) => { g.add(flat(new T.TorusGeometry(0.046, 0.013, 6, 12), paintMat('tow'), '#fff', [0.42, y, z], [0, 0, 0])); g.add(flat(new T.BoxGeometry(0.03, 0.03, 0.09), paintMat('tow'), '#fff', [0.42, y + 0.05, z - Math.sign(z) * 0.04])); }; one(CAR.tow[0], CAR.tow[1]); if (v === 'both') one(CAR.tow[2], CAR.tow[3]); return g; },
     pins() { const g = new T.Group(); for (const s of [-1, 1]) { const y = topAt(s * 0.5, 1.5); g.add(flat(new T.CylinderGeometry(0.03, 0.03, 0.008, 10), trim, '#c9ccd2', [s * 0.5, y + 0.004, 1.5])); g.add(flat(new T.CylinderGeometry(0.008, 0.008, 0.045, 6), trim, '#e8eaee', [s * 0.5, y + 0.02, 1.5])); } return g; },
     numbers(v, look) { const g = new T.Group(); for (const s of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(look.numberW, look.numberH), boardMat); m.position.set(s * CAR.board[0], CAR.board[1], CAR.board[2]); m.rotation.y = s * Math.PI / 2; g.add(m); } return g; },
     exhaust(v) { const [tx, ty, tz] = CAR.tip, r = v === 'race' ? 0.05 : 0.04, g = new T.Group(); g.add(flat(new T.CylinderGeometry(r, r, 0.2, 12, 1, true), trim, '#b9bcc4', [tx, ty, tz], [Math.PI / 2, 0, 0])); g.add(flat(new T.CircleGeometry(r * 0.95, 12), trim, '#08080a', [tx, ty, tz - 0.06], [0, Math.PI, 0])); return g; },
   };
+  let chopped = false; const chop = (on) => { if (on === chopped || !shell.userData.cut) return; chopped = on; for (const [m, whole, cut] of shell.userData.cut) m.geometry = on ? cut : whole; }; // the same body with the bottom of the rear bumper cut off
   const now = {}, free = (o) => o.traverse((m) => { if (m.geometry) m.geometry.dispose(); });
   // the livery sheet: solid = painted stripes and panels, half see-through = the banner on the glass
   const page = document.createElement('canvas'); page.width = W; page.height = H; const g = page.getContext('2d'), sheet = new T.CanvasTexture(page); Object.assign(sheet, { flipY: false, magFilter: T.NearestFilter, minFilter: T.NearestFilter, generateMipmaps: false }); const has = { value: 0 }, art = makeSheets(T); let drawn = '', mark = null;
@@ -38,10 +42,10 @@ export async function makeDressup(T, shell, CAR) {
     has.value = id === '[[],"' + look.stripe + '","' + look.panel + '","none"]' ? 0 : 1; sheet.needsUpdate = true; }
   function number(look) { const q = board.getContext('2d'); q.fillStyle = '#f2f1ea'; q.fillRect(0, 0, 64, 48); q.strokeStyle = '#141518'; q.lineWidth = 2; q.strokeRect(1, 1, 62, 46); q.fillStyle = '#141518'; q.font = 'bold 40px Arial,Helvetica,sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(String(look.number), 32, 26); boardTex.needsUpdate = true; }
   const tone = (v) => { for (const m of Object.values(paints)) m.color.copy(m.tone).multiplyScalar(v); trim.color.setScalar(v); boardMat.color.setScalar(v); };
-  const EMPTY = { lip: 'none', side: 'none', wing: 'none', tow: 'none', pins: 0, numbers: 0, exhaust: 'stock' }; let last = '';
+  const EMPTY = { lip: 'none', side: 'none', wing: 'none', rear: 'stock', tow: 'none', pins: 0, numbers: 0, exhaust: 'stock' }; let last = '';
   return { root, sheet, has, art, outline(m) { mark = m; }, tipZ: -2.34,
     // fit: which parts; look: their colors. null: the plain car
-    wear(fit, look) { art.show(fit && look ? look.art : null, mark); const id = fit ? JSON.stringify([fit, { ...look, art: 0 }]) : ''; if (id === last) return false; last = id; const f = fit || EMPTY, L = look || {}; for (const k of Object.keys(EMPTY)) { const v = f[k], key = v === EMPTY[k] ? '' : k === 'numbers' ? [v, L.numberW, L.numberH].join() : String(v); if (now[k]?.key === key) continue; if (now[k]?.o) { root.remove(now[k].o); free(now[k].o); } const o = key ? MAKE[k](v, L) : null; if (o) root.add(o); now[k] = { key, o }; }
-      if (f.numbers) number(L); livery(fit ? L : { livery: [], stripe: '#111111', panel: '#111111' }, fit ? f.banner : 'none'); const body = (fit && f.booth && L.paint) || '#efeee6'; for (const k in paints) paints[k].tone.set(L[k + 'Color'] || (k === 'tow' ? '#38b13a' : body)).multiplyScalar(k === 'tow' ? 1 : 0.88); tone(shade); return true; },
+    wear(fit, look) { art.show(fit && look ? look.art : null, mark); chop(!!fit && fit.rear === 'chop'); const id = fit ? JSON.stringify([fit, { ...look, art: 0 }]) : ''; if (id === last) return false; last = id; const f = fit || EMPTY, L = look || {}; for (const k of Object.keys(EMPTY)) { const v = f[k], key = v === EMPTY[k] ? '' : k === 'numbers' ? [v, L.numberW, L.numberH].join() : String(v); if (now[k]?.key === key) continue; if (now[k]?.o) { root.remove(now[k].o); free(now[k].o); } const o = key ? MAKE[k](v, L) : null; if (o) root.add(o); now[k] = { key, o }; }
+      if (f.numbers) number(L); livery(fit ? L : { livery: [], stripe: '#111111', panel: '#111111' }, fit ? f.banner : 'none'); const body = (fit && f.booth && L.paint) || '#efeee6'; for (const k in paints) paints[k].tone.set((!CAR.stamped || k === 'tow' ? L[k + 'Color'] : '') || (k === 'tow' ? '#38b13a' : body)).multiplyScalar(k === 'tow' ? 1 : 0.88); tone(shade); return true; },
     shade(v) { if (Math.abs(v - shade) < 0.004) return; shade = v; tone(v); } };
 }

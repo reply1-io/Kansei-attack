@@ -30,13 +30,14 @@ export const OPTIONS = {
   lip: [['none', 'None', 0, ''], ['sport', 'Sport lip', 250, 'Wraps around the bottom of the front bumper.']],
   side: [['none', 'None', 0, ''], ['sport', 'Sport skirts', 550, 'Run along the bottom of the doors, from wheel to wheel.']],
   wing: [['none', 'None', 0, ''], ['sport', 'Sport spoiler', 300, 'Grows out of the trunk lid. +50 lb of downforce on the rear at 100 mph.']],
+  rear: [['stock', 'Stock', 0, '']],
   tow: [['none', 'None', 0, ''], ['front', 'Front', 40, ''], ['both', 'Front and rear', 70, '']],
   pins: [[0, 'None', 0, ''], [1, 'Fitted', 60, '']],
   numbers: [[0, 'None', 0, ''], [1, 'Fitted', 40, '']],
   banner: [['none', 'None', 0, ''], ['dark', 'Dark', 0, ''], ['white', 'White', 0, '']],
 };
 // What each group is called on your parts list
-export const KIND = { stickyTires: 'Tires', wheels: 'Wheels', coilovers: 'Suspension', swayBars: 'Sway bars', strutF: 'Front strut bar', strutR: 'Rear strut bar', brakes: 'Brakes', handbrake: 'Handbrake', angle: 'Steering angle', engine: 'Engine swap', intake: 'Intake', cams: 'Cams', internals: 'Internals', turbo: 'Boost', bov: 'Lift-off', exhaust: 'Exhaust', diff: 'Differential', gearbox: 'Gearbox', ecu: 'ECU', booth: 'Paint', lip: 'Front lip', side: 'Side skirts', wing: 'Spoiler', tow: 'Tow hook', pins: 'Hood pins', numbers: 'Number boards', banner: 'Screen banner' };
+export const KIND = { stickyTires: 'Tires', wheels: 'Wheels', coilovers: 'Suspension', swayBars: 'Sway bars', strutF: 'Front strut bar', strutR: 'Rear strut bar', brakes: 'Brakes', handbrake: 'Handbrake', angle: 'Steering angle', engine: 'Engine swap', intake: 'Intake', cams: 'Cams', internals: 'Internals', turbo: 'Boost', bov: 'Lift-off', exhaust: 'Exhaust', diff: 'Differential', gearbox: 'Gearbox', ecu: 'ECU', booth: 'Paint', lip: 'Front lip', side: 'Side skirts', wing: 'Spoiler', rear: 'Rear bumper', tow: 'Tow hook', pins: 'Hood pins', numbers: 'Number boards', banner: 'Screen banner' };
 // Downforce in pounds at 100 mph, and how much lift you get for each bit of drag. Same numbers as Art of Touge.
 export const AERO = { sport: { lb: 50, end: 'rear', ld: 6 } };
 // The engines you can swap in: torque in Nm at each rpm, how quickly it revs (lower is quicker), weight, and its voice
