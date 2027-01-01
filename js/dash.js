@@ -8,13 +8,19 @@ const TOP = ['menuBtn', 'replayBtn', 'respawnBtn'], PADS = ['left', 'right', 'ha
 // where each button sits in the drawing: x, y, w, h
 const SPOT = { left: [56, 871, 157, 172], right: [245, 871, 157, 172], hand: [1310, 317, 348, 95], down: [1304, 760, 156, 90], up: [1500, 760, 154, 90], brk: [1304, 871, 156, 172], gas: [1500, 871, 154, 172] };
 
-// lettering the way an old tape shows it, like the name in the drawing: a little low on detail, smeared sideways, its color bleeding out to the sides.
+// lettering the way old video shows it, like JUNKIES in the drawing: the shapes stay sharp but the color never quite lines up with them. Each stroke is
+// greener on its left and redder on its right, patches drift toward pink and olive, the middle is paler, and a dark version of the color fills the gaps.
 // paint(q) draws the words on a w x h canvas; u is one pixel of the drawing. Finished words are kept, and a running clock keeps only its latest
-const kept = new Map(), SMEAR = 5, BLEED = 13, Z = 0.6;
-export function taped(slot, id, w, h, u, paint) { const was = kept.get(slot); if (was && was.id === id) return was.c; const mk = (a, b) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(a)); c.height = Math.max(1, Math.ceil(b)); const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; return [c, q]; };
-  const [a, qa] = mk(w * Z, h * Z); qa.scale(Z, Z); paint(qa); const [c, q] = was && was.c.width === a.width && was.c.height === a.height ? [was.c, was.c.getContext('2d')] : mk(w * Z, h * Z); q.globalAlpha = 1; q.clearRect(0, 0, c.width, c.height);
-  const sweep = (reach, n, t) => { const [m, k] = mk(c.width, c.height); for (let i = 0; i < n; i++) { k.globalAlpha = 1 / (i + 1); k.drawImage(a, (i / (n - 1) - 0.5) * reach * u * Z, 0); } q.globalAlpha = t; q.drawImage(m, 0, 0); };
-  sweep(BLEED, 9, 0.4); sweep(SMEAR, 7, 1); sweep(SMEAR, 7, 0.45); kept.set(slot, { id, c }); return c; }
+const kept = new Map(), HALO = 11;
+export function taped(slot, id, w, h, u, paint) { const was = kept.get(slot); if (was && was.id === id) return was.c; w = Math.ceil(w); h = Math.ceil(h); const c = was && was.c.width === w && was.c.height === h ? was.c : document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const q = c.getContext('2d', { willReadFrequently: true }); q.clearRect(0, 0, w, h); paint(q);
+  const img = q.getImageData(0, 0, w, h), d = img.data, sum = new Float32Array(w + 1), mean = (x, a, b) => { const l = Math.max(0, Math.round(x + a)), r = Math.min(w, Math.round(x + b) + 1); return r > l ? (sum[r] - sum[l]) / (r - l) : 0; }, s = Math.max(u, 0.3);
+  for (let y = 0; y < h; y++) { const o = y * w * 4; let R = 0, G = 0, B = 0, n = 0; for (let x = 0; x < w; x++) { const a = d[o + x * 4 + 3]; sum[x + 1] = sum[x] + a / 255; if (a > 200) { R += d[o + x * 4]; G += d[o + x * 4 + 1]; B += d[o + x * 4 + 2]; n++; } } if (sum[w] < 0.05) continue; if (n) { R /= n; G /= n; B /= n; } else { const x = d.subarray(o, o + w * 4).findIndex((v, i) => i % 4 === 3 && v > 8); R = d[o + x - 3]; G = d[o + x - 2]; B = d[o + x - 1]; }
+    const Y = y / s, top = Math.max(R, G, B), K = 0.3 + 0.7 * (top - Math.min(R, G, B)) / Math.max(1, top); // white drifts much less than a color
+    for (let x = 0; x < w; x++) { const far = mean(x, -HALO * s, HALO * s); if (far < 0.004) { d[o + x * 4 + 3] = 0; continue; } const X = x / s, mr = mean(x, -4.5 * s, 0.6 * s), mg = mean(x, -0.6 * s, 2.6 * s), mb = mean(x, -2.6 * s, 2.6 * s), m = mean(x, -0.5, 0.5), core = Math.max(0, mean(x, -3 * s, 3 * s) - 0.62) * 2.6;
+      const t = Math.sin(X * 0.083 + Math.sin(Y * 0.11) * 1.4) + 0.7 * Math.sin(X * 0.031 + Y * 0.07 + 1.3), pink = Math.max(0, t) * 0.62 * K, olive = Math.max(0, -t) * 0.5 * K; // the patches
+      const r = (R + 30 * pink - 30 * olive + core * (24 + (255 - R) * 0.16)) * (m + (mr - m) * 0.36 * K), g = (G - 10 * pink + 20 * olive + core * (20 + (255 - G) * 0.13)) * (m + (mg - m) * 0.3 * K), b = (B + 26 * pink - 22 * olive + core * (20 + (255 - B) * 0.1)) * (m + (mb - m) * 0.3 * K), e = Math.min(1, far * 1.5) * 0.5, hr = (R * 0.62 + top * 0.1) * e, hg = G * 0.34 * e, hb = (B * 0.5 + top * 0.05) * e;
+      const fr = Math.max(r, hr), fg = Math.max(g, hg), fb = Math.max(b, hb), al = Math.min(1, Math.max(m, mr * 0.75, mg * 0.75, Math.min(1, far * 2.4) * 0.8)), i = o + x * 4; d[i] = Math.min(255, fr / al); d[i + 1] = Math.min(255, fg / al); d[i + 2] = Math.min(255, fb / al); d[i + 3] = al * 255; } }
+  q.putImageData(img, 0, 0); kept.set(slot, { id, c }); return c; }
 
 export function makeDash(canvas, S) {
   const out = canvas.getContext('2d'), art = new Image(); art.src = 'tex/dash.png'; let k = 1, W = 0, H = 0, tall = false, roadPic = null, pics = {};
@@ -48,8 +54,8 @@ export function makeDash(canvas, S) {
       const s = String(Math.min(999999, Math.floor(d.score || 0))), more = Math.max(0, s.length - 4) * 43; // the blue display, on its black plate
       { const X = (x) => Mid(x - more / 2); out.fillStyle = '#000'; out.beginPath(); [[626, 48], [822, 41], [834, 25], [1024 + more, 21], [1020 + more, 100], [626, 106]].forEach((p, n) => out[n ? 'lineTo' : 'moveTo'](X(p[0]), topY(p[1]))); out.fill(); led('3', 'score', X(652), topY(56), '#2a48e0', 4.9, 5.4, 2); led('4', s, X(1007 + more), topY(36), '#2a48e0', 6.1, 6.2, 2, 1); }
       for (const i of TOP) piece(i, Mid(ART[i][4]), topY(ART[i][5]), el(i).matches(':active') ? 0.5 : 1);
-      const R = { right: 1 }, C = { right: 1, clock: 1 }; say('5', d.loop ? 'fastest lap' : 'total record', Rt(1654), T(30), '#b46c22', 52, R); say('6', d.stamp(d.best), Rt(1654), T(98), '#dedede', 42, C);
-      if (d.chase) { say('7', d.chase.name.toLowerCase() + ' medal', Rt(1654), T(150), '#b46c22', 52, R); say('8', d.stamp(d.chase.t), Rt(1654), T(216), '#dedede', 42, C); }
+      const R = { right: 1 }, C = { right: 1, clock: 1 }; say('5', d.loop ? 'fastest lap' : 'total record', Rt(1654), T(30), '#cc8244', 52, R); say('6', d.stamp(d.best), Rt(1654), T(98), '#dedede', 42, C);
+      if (d.chase) { say('7', d.chase.name.toLowerCase() + ' medal', Rt(1654), T(150), '#cc8244', 52, R); say('8', d.stamp(d.chase.t), Rt(1654), T(216), '#dedede', 42, C); }
       out.drawImage(roadPic, 0, 0); const pin = (x, z, c, w, h) => { const p = spot(x, z); out.fillStyle = '#0a0608'; out.fillRect(p[0] - (w / 2 + 4) * u, p[1] - (h / 2 + 4) * u, (w + 8) * u, (h + 8) * u); out.fillStyle = c; out.fillRect(p[0] - w / 2 * u, p[1] - h / 2 * u, w * u, h * u); }; if (d.ghost) pin(d.ghost[0], d.ghost[1], '#4fd07a', 13, 9); pin(d.x, d.z, '#e02832', 15, 15); // green is your best run, red is you
       if (!document.body.classList.contains('keys') && !document.body.classList.contains('done')) for (const i of PADS) { if ((i === 'up' || i === 'down') && d.auto) continue; const [x, y, w, h] = rect(i), on = el(i).classList.contains('on'); out.drawImage(pic(i, on), x - 3.5 * u, y - 3.5 * u, w + 7 * u, h + 7 * u); }
     },
