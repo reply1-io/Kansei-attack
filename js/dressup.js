@@ -1,5 +1,6 @@
 // Everything you can bolt on or draw on the car: the sport kit (lip, skirts, spoiler), tow hooks, stripes, banners and number boards.
 // Looks only. The kit is the player's own, made in the Art of Touge Car Builder to fit the rounded E30, kept in cars/kits.json. It is plain: paint and shine. Downforce is in js/build.js.
+import { extrasOf, extrasKey } from './extras.js';
 import { gloss } from './shine.js';
 import { softNormals } from './soft.js';
 import { makeSheets } from './livery.js';
@@ -45,9 +46,10 @@ export async function makeDressup(T, shell, CAR) {
   function number(look) { const q = board.getContext('2d'); q.fillStyle = '#f2f1ea'; q.fillRect(0, 0, 64, 48); q.strokeStyle = '#141518'; q.lineWidth = 2; q.strokeRect(1, 1, 62, 46); q.fillStyle = '#141518'; q.font = 'bold 40px Arial,Helvetica,sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(String(look.number), 32, 26); boardTex.needsUpdate = true; }
   const tone = (v) => { for (const m of Object.values(paints)) m.color.copy(m.tone).multiplyScalar(v); trim.color.setScalar(v); boardMat.color.setScalar(v); };
   const EMPTY = { lip: 'none', side: 'none', wing: 'none', rear: 'stock', tow: 'none', pins: 0, numbers: 0, exhaust: 'stock' }; let last = '';
-  return { root, sheet, has, art, outline(m) { mark = m; }, tipZ: -2.34,
+  const fill = { value: 0 }; let exKey = '', ex = null; const extras = (fit, look) => { const k = extrasKey(fit, look); if (k !== exKey) { exKey = k; ex = extrasOf(CAR, fit, look); } return ex; };
+  return { root, sheet, has, art, fill, outline(m) { mark = m; }, tipZ: -2.34,
     // fit: which parts; look: their colors. null: the plain car
-    wear(fit, look) { art.show(fit && look ? look.art : null, mark); chop(!!fit && fit.rear === 'chop'); const id = fit ? JSON.stringify([fit, { ...look, art: 0 }]) : ''; if (id === last) return false; last = id; const f = fit || EMPTY, L = look || {}; for (const k of Object.keys(EMPTY)) { const v = f[k], key = v === EMPTY[k] ? '' : k === 'numbers' ? [v, L.numberW, L.numberH].join() : CAR.stamped && (k === 'lip' || k === 'side') ? v + !!L[k + 'Color'] : String(v); if (now[k]?.key === key) continue; if (now[k]?.o) { root.remove(now[k].o); free(now[k].o); } const o = key ? MAKE[k](v, L) : null; if (o) root.add(o); now[k] = { key, o }; }
+    wear(fit, look) { art.show(fit && look ? look.art : null, mark, extras(fit, look)); fill.value = fit && fit.front === 'oem' ? 1 : 0; chop(!!fit && fit.rear === 'chop'); const id = fit ? JSON.stringify([fit, { ...look, art: 0 }]) : ''; if (id === last) return false; last = id; const f = fit || EMPTY, L = look || {}; for (const k of Object.keys(EMPTY)) { const v = f[k], key = v === EMPTY[k] ? '' : k === 'numbers' ? [v, L.numberW, L.numberH].join() : CAR.stamped && (k === 'lip' || k === 'side') ? v + !!L[k + 'Color'] : String(v); if (now[k]?.key === key) continue; if (now[k]?.o) { root.remove(now[k].o); free(now[k].o); } const o = key ? MAKE[k](v, L) : null; if (o) root.add(o); now[k] = { key, o }; }
       if (f.numbers) number(L); livery(fit ? L : { livery: [], stripe: '#111111', panel: '#111111' }, fit ? f.banner : 'none'); const body = (fit && f.booth && L.paint) || '#efeee6'; for (const k in paints) paints[k].tone.set((!CAR.stamped || k !== 'wing' ? L[k + 'Color'] : '') || (k === 'tow' ? '#38b13a' : body)).multiplyScalar(k === 'tow' ? 1 : 0.88); tone(shade); return true; },
     shade(v) { if (Math.abs(v - shade) < 0.004) return; shade = v; tone(v); } };
 }

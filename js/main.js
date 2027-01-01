@@ -30,7 +30,7 @@ const OLD = { springF: 23, springR: 24, barF: 14, barR: 6, dampF: 10, dampR: 10 
 const SOFT = { springF: 15, springR: 16, dampF: 7, dampR: 7, barF: 5, barR: 2 }; // stock before version 3: a slider still sitting there moves to the new stock
 // what belongs to one car. The rest of the save is yours whichever car you drive
 const SLOT = ['own', 'fit', 'look', 'setup', 'builds', 'designs'];
-const LOOK0 = { rim: 'style5', color: 'silver', paint: '', livery: [], stripe: '#111111', panel: '#111111', lipColor: '', sideColor: '', wingColor: '', towColor: '#38b13a', number: 18, numberW: 0.4, numberH: 0.3, art: {} };
+const LOOK0 = { rim: 'style5', color: 'silver', paint: '', livery: [], stripe: '#111111', panel: '#111111', lipColor: '', sideColor: '', wingColor: '', towColor: '#38b13a', cageColor: '#6f757a', number: 18, numberW: 0.4, numberH: 0.3, art: {} };
 const DEF = { v: 5, auto: false, metric: false, ghost: true, shine: true, vol: 0.8, music: 0.6, wobble: 0.6, tv: 0.5, s: 12, way: 1, odo: 0, cr: 5000, best: 0, road: 'kuromori', spots: {}, bests: {}, medals: {}, wins: {}, teams: cleanTeams(), car: 'e30', cars: ['e30'], garage: {}, own: {}, fit: { ...FIT0 }, builds: [], vinyls: [], designs: [], look: { ...LOOK0 }, setup: { ...STOCK }, updatedAt: 0 };
 let ghost = null, save = structuredClone(DEF), db = null, dirty = false, pushT = 0;
 const HOME = 'kuromori', KNOWN = [HOME, 'kasumi', 'hebi', 'tsukikage', 'oboro']; // a save on a road that is gone moves to HOME, with that road's own spot and best time
@@ -47,7 +47,7 @@ const dress = (v) => { const f = save.fit, L = save.look; if (view.extra.wear(v 
 const TUNES = { stickyTires: ['treadwear', 'addF', 'addR', 'stretch'], wheels: ['rim', 'offF', 'offR'], coilovers: ['heightF', 'heightR', 'camF', 'camR', 'springF', 'springR', 'dampF', 'dampR'], swayBars: ['barF', 'barR'] }, ECU = ['revLimit', 'limiterSpeed', 'popAmount', 'popSpeed', 'flames']; // these need a tuned ECU
 const real = () => { const q = { ...save.setup }, f = save.fit; for (const [id, l] of Object.entries(TUNES)) if (!f[id]) for (const k of l) q[k] = STOCK[k]; if (f.ecu !== 'tuned') for (const k of ECU) q[k] = STOCK[k]; q.assist = 0; // assist 0: no slide help, for anyone, ever
   const [w, rw, wall] = SIZES[q.rim]; q.stretch = q.stretch && q.treadwear > SEMI ? 1 : 0; q.tireWidth = w - (q.stretch ? STRETCHED : 0); q.rimWidth = rw; if (!f.stickyTires) q.sidewall = wall; q.sidewall = Math.min(q.sidewall, tallest(q));
-  q.strutF = f.strutF; q.strutR = f.strutR; q.gearbox = f.gearbox === 'seq' ? 1 : 0; const a = aeroOf(f); q.aeroF = a.f; q.aeroR = a.r; q.drag = a.drag; q.mods = { ...f };
+  if (f.cage) q.cage = 1; q.strutF = f.strutF; q.strutR = f.strutR; q.gearbox = f.gearbox === 'seq' ? 1 : 0; const a = aeroOf(f); q.aeroF = a.f; q.aeroR = a.r; q.drag = a.drag; q.mods = { ...f };
   q.kg = poundsAdded(f.wheels ? save.look.rim : CAR.rim[0], q, { coilovers: f.coilovers, swayBars: f.swayBars, strutBars: f.strutF || f.strutR, gearbox: f.gearbox === 'seq' }) / 2.2046 + kgOf(f); return q; };
  let ride = real();
 function keep() { save.updatedAt = Date.now(); dirty = true; try { localStorage.setItem('kansei-attack', JSON.stringify(save)); } catch (e) {} }

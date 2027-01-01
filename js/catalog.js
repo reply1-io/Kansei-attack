@@ -9,6 +9,7 @@ export const OPTIONS = {
   coilovers: [[0, 'Stock', 0, 'Stock struts and springs. Nothing to adjust.'], [1, 'Coilovers', 4000, 'With camber plates. Opens height, camber, springs and damping at each end.']],
   swayBars: [[0, 'Stock', 0, ''], [1, 'Adjustable', 1000, 'Less lean, and a way to choose which end slides first.']],
   strutF: [[0, 'None', 0, ''], [1, 'Fitted', 250, '']], strutR: [[0, 'None', 0, ''], [1, 'Fitted', 250, '']],
+  cage: [[0, 'None', 0, ''], [1, 'Roll cage', 1500, 'Stiffens the whole car by 30%: less lean, less dive, quicker to react. You can see it through the windows. Pick its color in Paint.']],
   // ---- brakes and steering
   brakes: [['stock', 'Stock', 0, 'Fine for the road.'], ['bbk', 'Big brake kit', 2400, '4-pot calipers and bigger discs. About 30% more bite.']],
   handbrake: [['stock', 'Stock', 0, 'Cable handbrake. Good enough to tuck the tail in.'], ['hydro', 'Hydraulic', 300, 'Locks the rears instantly and hard. Made for drift entries.']],
@@ -31,13 +32,16 @@ export const OPTIONS = {
   side: [['none', 'None', 0, ''], ['sport', 'Sport skirts', 550, 'Run along the bottom of the doors, from wheel to wheel.']],
   wing: [['none', 'None', 0, ''], ['sport', 'Sport spoiler', 300, 'Grows out of the trunk lid. +50 lb of downforce on the rear at 100 mph.']],
   rear: [['stock', 'Stock', 0, '']],
+  front: [['stock', 'Stock', 0, '']],
+  fvent: [[0, 'None', 0, ''], [1, 'Fender vents', 200, 'Two slots behind each front wheel. Looks only. Your paint and livery show through.']],
+  hvent: [[0, 'None', 0, ''], [1, 'Hood vent', 300, 'A wide vent in the middle of the hood. Looks only. Your paint and livery show through.']],
   tow: [['none', 'None', 0, ''], ['front', 'Front', 40, ''], ['both', 'Front and rear', 70, '']],
   pins: [[0, 'None', 0, ''], [1, 'Fitted', 60, '']],
   numbers: [[0, 'None', 0, ''], [1, 'Fitted', 40, '']],
   banner: [['none', 'None', 0, ''], ['dark', 'Dark', 0, ''], ['white', 'White', 0, '']],
 };
 // What each group is called on your parts list
-export const KIND = { stickyTires: 'Tires', wheels: 'Wheels', coilovers: 'Suspension', swayBars: 'Sway bars', strutF: 'Front strut bar', strutR: 'Rear strut bar', brakes: 'Brakes', handbrake: 'Handbrake', angle: 'Steering angle', engine: 'Engine swap', intake: 'Intake', cams: 'Cams', internals: 'Internals', turbo: 'Boost', bov: 'Lift-off', exhaust: 'Exhaust', diff: 'Differential', gearbox: 'Gearbox', ecu: 'ECU', booth: 'Paint', lip: 'Front lip', side: 'Side skirts', wing: 'Spoiler', rear: 'Rear bumper', tow: 'Tow hook', pins: 'Hood pins', numbers: 'Number boards', banner: 'Screen banner' };
+export const KIND = { stickyTires: 'Tires', wheels: 'Wheels', coilovers: 'Suspension', swayBars: 'Sway bars', strutF: 'Front strut bar', strutR: 'Rear strut bar', cage: 'Roll cage', brakes: 'Brakes', handbrake: 'Handbrake', angle: 'Steering angle', engine: 'Engine swap', intake: 'Intake', cams: 'Cams', internals: 'Internals', turbo: 'Boost', bov: 'Lift-off', exhaust: 'Exhaust', diff: 'Differential', gearbox: 'Gearbox', ecu: 'ECU', booth: 'Paint', lip: 'Front lip', side: 'Side skirts', wing: 'Spoiler', rear: 'Rear bumper', front: 'Front bumper', fvent: 'Fender vents', hvent: 'Hood vent', tow: 'Tow hook', pins: 'Hood pins', numbers: 'Number boards', banner: 'Screen banner' };
 // Downforce in pounds at 100 mph, and how much lift you get for each bit of drag. Same numbers as Art of Touge.
 export const AERO = { sport: { lb: 50, end: 'rear', ld: 6 } };
 // The engines you can swap in: torque in Nm at each rpm, how quickly it revs (lower is quicker), weight, and its voice

@@ -58,6 +58,7 @@ const flat = (deg) => { const u = (deg + 3) / 4; return 1 - 0.07 * u * u / (1 + 
 const curve = (s, slide) => (s < 1 ? s * (2 - s) : slide + (1 - slide) / (1 + (s - 1) * (s - 1) * 0.3));
 export function torqueAt(t, rpm) { for (let i = 1; i < t.length; i++) if (rpm <= t[i][0]) return lerp(t[i - 1][1], t[i][1], (rpm - t[i - 1][0]) / (t[i][0] - t[i - 1][0])); return t[t.length - 1][1] * 0.8; }
 
+export const CAGE = 1.3; // a roll cage: springs, sway bars and shocks all work 30% stiffer
 export class Car {
   constructor(spec, setup, ground) {
     this.spec = spec; this.ground = ground;
@@ -72,8 +73,8 @@ export class Car {
     const c = this.spec, t = this.tire = tireModel(s); this.setup = s;
     const L = c.front - c.rear, wf = c.mass * G * -c.rear / L / 2, wr = c.mass * G * c.front / L / 2;
     this.ax = [true, false].map((f) => {
-      const k = (f ? s.springF : s.springR) * 1000, load = f ? wf : wr, click = f ? s.dampF : s.dampR, m = load / G;
-      return { k, c: 2 * (0.14 + click * 0.028) * Math.sqrt(k * m) * 1, bar: (f ? s.barF : s.barR) * 1000 * ((f ? s.strutF : s.strutR) ? 1.08 : 1), settle: load / k,
+      const H = s.cage ? CAGE : 1, k = (f ? s.springF : s.springR) * 1000 * H, load = f ? wf : wr, click = f ? s.dampF : s.dampR, m = load / G;
+      return { k, c: 2 * (0.14 + click * 0.028) * Math.sqrt(k * H * m) * 1, bar: (f ? s.barF : s.barR) * 1000 * H * ((f ? s.strutF : s.strutR) ? 1.08 : 1), settle: load / k,
         free: c.cgHeight + (t.radius - 0.305) + (f ? s.heightF : s.heightR) / 1000 + load / k, stop: load / k + Math.max(0.03, 0.1 + (f ? s.heightF : s.heightR) / 1000) };
     });
   }

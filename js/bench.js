@@ -13,7 +13,7 @@ const CATS = [
   ['brakes', 'Brakes and suspension', 'How the car stops, sits and leans. Bigger brakes stop you sooner. Coilovers set the height, camber and stiffness.'],
   ['drive', 'Drivetrain and steering', 'How the power reaches the road. The differential decides how it slides, and the gearbox how it pulls. Steering angle is in here too.'],
   ['wheels', 'Tires and rims', 'Tires change grip more than any other part. Pick your rims, then set their size, width and offset.'],
-  ['kit', 'Sport kit', 'Your own lip, side skirts and spoiler, made to fit this car. Tow hooks and hood pins are in here too.'],
+  ['kit', 'Body kit', 'Your own lip, side skirts, spoiler and vents, made to fit this car. Tow hooks and hood pins are in here too.'],
   ['paint', 'Paint', 'Any color you like, plus quick stripes, panels, a screen banner and number boards.'],
   ['ecu', 'ECU', 'The brain of the engine. Raise the rev limit, choose how it bounces off it, and set the pops and flames.'],
   ['livery', 'Livery maker', 'Design your own livery. Stack shapes, stripes, flames, words and your club logos on every side of the car, windows too.'],
@@ -55,11 +55,12 @@ export function makeBench(api) { // api: save, ride, spec(), refit(), keep(), sh
   const PAGES = {
     paint: () => { const L = api.save.look, f = F(), name = Object.entries(COLORS).find(([, v]) => v === L.paint); return [
       ['Paint', f.booth ? (name ? name[0] : 'Custom') : 'Factory white', () => [cards('booth'), ...(f.booth ? [colors('Colors', 'paint'), wheel()] : [note('Buy custom paint once, then respray whenever you like.')])], 'paint'],
+      ...(f.cage ? [['Roll cage', Object.entries(COLORS).find(([, v]) => v === (L.cageColor || ''))?.[0] || 'Custom', () => [colors('Cage color', 'cageColor')], 'car']] : []),
       ['Stripes and panels', L.livery.length ? L.livery.length + (L.livery.length > 1 ? ' pieces' : ' piece') : 'None', () => [toggles('Stripes, pick any', STRIPES), ...(STRIPES.some(([k]) => L.livery.includes(k)) ? [colors('Stripe color', 'stripe')] : []), toggles('Panels, pick any', PANELS), ...(PANELS.some(([k]) => L.livery.includes(k)) ? [colors('Panel color', 'panel')] : [])], 'high'],
       ['Screen banner', label('banner'), () => [chips('', 'banner')], 'front'],
       ['Number boards', f.numbers ? 'No. ' + api.save.look.number : 'None', () => [chips('On the doors', 'numbers'), ...(f.numbers ? [num('number', 'Number', 0, 99, 1, String), num('numberW', 'Width', 0.2, 0.7, 0.02, (v) => Math.round(v * 100) + ' cm'), num('numberH', 'Height', 0.16, 0.36, 0.02, (v) => Math.round(v * 100) + ' cm')] : [])], 'side']]; },
-    kit: () => { const f = F(), part = (k, name, view) => [name, label(k), () => [cards(k), ...(f[k] !== 'none' && !api.car.stamped ? [colors('Color', k + 'Color', true)] : f[k] === 'track' ? [colors('Thin block color', k + 'Color', true)] : [])], view]; return [...(api.car.kit ? [
-      part('lip', 'Front lip', 'front'), part('side', 'Side skirts', 'side'), part('wing', api.car.stamped ? 'Wing' : 'Spoiler', 'rear'), ...(OPTIONS.rear.length > 1 ? [part('rear', 'Rear bumper', 'rear')] : [])] : []),
+    kit: () => { const f = F(), part = (k, name, view) => [name, label(k), () => [cards(k), ...(f[k] !== 'none' && !api.car.stamped ? [colors('Color', k + 'Color', true)] : f[k] === 'track' ? [colors('Thin block color', k + 'Color', true)] : [])], view]; return [...(OPTIONS.front.length > 1 ? [['Front bumper', label('front'), () => [cards('front')], 'front']] : []), ...(api.car.kit ? [
+      part('lip', 'Front lip', 'front'), part('side', 'Side skirts', 'side'), part('wing', api.car.stamped ? 'Wing' : 'Spoiler', 'rear'), ...(OPTIONS.rear.length > 1 ? [part('rear', 'Rear bumper', 'rear')] : [])] : []), ['Fender vents', label('fvent'), () => [cards('fvent')], 'side'], ['Hood vent', label('hvent'), () => [cards('hvent')], 'front'],
       ['Details', [f.tow !== 'none' && 'Tow hook', f.pins && 'Hood pins'].filter(Boolean).join(', ') || 'None', () => [chips('Tow hook', 'tow'), ...(f.tow !== 'none' ? [colors('Tow hook color', 'towColor')] : []), chips('Hood pins', 'pins')], 'front']]; },
     wheels: () => { const f = F(), S = api.save.setup, slick = S.treadwear <= SEMI; return [
       ['Rims', f.wheels ? RIMS[api.save.look.rim].name : 'Stock', () => [cards('wheels'), ...(f.wheels ? rims() : [])], 'wheels'],
@@ -70,6 +71,7 @@ export function makeBench(api) { // api: save, ride, spec(), refit(), keep(), sh
       ['Coilovers', label('coilovers'), () => [cards('coilovers'), ...(f.coilovers ? COIL.map(slider) : [])], 'coilovers'],
       ['Sway bars', label('swayBars'), () => [cards('swayBars'), ...(f.swayBars ? ['barF', 'barR'].map(slider) : [])], 'swayBars'],
       ['Strut bars', [f.strutF && 'Front', f.strutR && 'Rear'].filter(Boolean).join(' and ') || 'None', () => [chips('Front', 'strutF'), chips('Rear', 'strutR'), note('Ties the tops of the shocks together, so that end flexes less. A small, sharper feel.')], 'engine'],
+      ['Roll cage', label('cage'), () => [cards('cage'), ...(f.cage ? [colors('Cage color', 'cageColor')] : [])], 'car'],
       ['Handbrake', label('handbrake'), () => [cards('handbrake')], 'gearbox']]; },
     drive: () => [['Differential', label('diff'), () => [cards('diff')], 'rear'], ['Gearbox', label('gearbox'), () => [cards('gearbox')], 'gearbox'], ['Steering angle', label('angle'), () => [cards('angle')], 'coilovers'], ['Steering feel', api.save.setup.steerSpeed.toFixed(2) + 'x', () => [slider('steerSpeed'), note('How fast the wheels turn when you steer. This one is free.')], 'feel']],
     engine: () => { const f = F(); return [['Engine swap', label('engine'), () => [cards('engine'), note('Every engine has its own sound, power and weight. Your other parts stay on.')], 'engine'], ...['intake', 'cams', 'internals'].map((k) => [KIND[k], label(k), () => [cards(k)], 'engine']), ['Turbo', label('turbo'), () => [cards('turbo'), ...(f.turbo === 'small' || f.turbo === 'big' ? [chips('When you lift off', 'bov')] : [])], 'engine'], ['Exhaust', label('exhaust'), () => [cards('exhaust')], 'rear']]; },
