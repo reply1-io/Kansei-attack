@@ -196,10 +196,34 @@ const K24_VERSIONS = {
   // B: A with an edge: some of the extra rasp, zing, sharpness and pitch (about halfway to D)
   k24b: { label: 'K24 B: your car with more edge',
     width: [30, 5], jitter: 0.06, rasp: [1200, 0.05, 12.5], rumble: [300, 0.06, 0.6], intakeRoar: 0.9, diffuse: 0.8,
-    stateEq: { ...ENGINES.k24.stateEq, rev: [[40, 0.9, 10], [100, 1.4, -3], [290, 1.0, 3.3], [650, 1.1, 0.9], [1500, 0.9, 9.5], [3800, 0.9, 11.2], [9000, 0.6, -14]] },
-    orderEq: [[2, -3, 2.2, 1500, 3000, 0, 0, 'load'], [2, -7, 2.2, 1500, 3000, 4500, 6000, 'load'], ...K24_COAST,
+    // its idle voice's fixed peaks moved with the pitch (1.5x): the real K24's 4x (102 Hz) and 3x (76 Hz)
+    // are now at 153 and 115 Hz, so the coast-down lands on the note the idle holds
+    stateEq: { ...ENGINES.k24.stateEq,
+      idle: ENGINES.k24.stateEq.idle.map(([hz, q, db]) => [hz === 102 ? 153 : hz === 76 ? 115 : hz, q, db]),
+      rev: [[40, 0.9, 10], [100, 1.4, -3], [290, 1.0, 3.3], [650, 1.1, 0.9], [1500, 0.9, 9.5], [3800, 0.9, 11.2], [9000, 0.6, -14]],
+      // coasting down (away from idle) ~7.5 dB up: with the headroom below, on the gas is no longer
+      // squashed, so without it a lift dropped ~20 dB into a thin, hollow fall (it dropped ~13 before)
+      coastDb: 5 },
+    // coasting down: one line from the top onto the idle note. 2x leads all the way (at 1.5x pitch the
+    // idle itself rests on 2x), the firing note held down (the fixed 105 Hz body would grab it on the
+    // way past) and 3x and 4x kept under it, so the note never jumps an octave
+    orderEq: [[2, -3, 2.2, 1500, 3000, 0, 0, 'load'], [2, -7, 2.2, 1500, 3000, 4500, 6000, 'load'],
+      [1, -18, 1.2, 0, 0, 0, 0, 'coast', 900, 765],
+      [2, 8, 1.8, 0, 0, 0, 0, 'coast', 900, 765],
+      [3, -6, 2.0, 0, 0, 0, 0, 'coast', 900, 765],
+      [4, -4, 2.2, 0, 0, 0, 0, 'coast', 900, 765],
       [3, 5.5, 1.8, 1500, 3000, 0, 0, 'load'], [1, -2.5, 1.4, 1500, 3000, 0, 0, 'load']],
-    zing: { harmonics: [[3, 1], [4, 0.72], [6, 0.48], [8, 0.2]], level: 0.3, from: 3000, to: 5500, vtec: true, base: 0.3 } },
+    zing: { harmonics: [[3, 1], [4, 0.72], [6, 0.48], [8, 0.2]], level: 0.3, from: 3000, to: 5500, vtec: true, base: 0.3 },
+    // the muffler and pipe moved up with the pitch (1.5x), as if the whole car were pitched: at true
+    // pitch the muffler, nearly shut off the throttle, smothered the raised harmonics on a coast-down
+    // and left only the low once-a-turn rumble (a hollow, thin fall)
+    muff: [570, 750, 0.07, 1500, 600], muffRpm: 0.225, body: [96, 5], drone: [660, 8], mid: [690, 3],
+    // ITBs: the M20's ITB sound, as it is (the full trumpet voice, octave-down note, exhaust ducked
+    // under the trumpets, drone cut; the other K24s keep only a trace of it)
+    itb: ENGINES.m20.itb, itbOnLimiter: true, // the trumpets keep going on the rev limiter
+    pitch: 1.5, // half as high again as true-to-rpm (a fifth up): the whole note, the revs stay the same
+    exhaustLoud: true, // a louder exhaust only turns it up and opens the muffler: no extra rasp, lope or bite
+    post: 0.44 }, // output trim: headroom, so the race pipe's +3.5 dB stays clear of the limiter (squashing = bite)
   // C: stock RSX Type-S exhaust (matched to the RSX free-rev clip): deep, boomy, dark; 1x and 3x
   // carry it, little 2x, little above 1 kHz; VTEC on top
   k24c: { label: 'K24 C: stock RSX exhaust (matched to the RSX clip)',
@@ -225,9 +249,9 @@ const K24_VERSIONS = {
 };
 for (const [k, v] of Object.entries(K24_VERSIONS)) ENGINES[k] = { ...ENGINES.k24, ...v };
 
-// Honda K20A 2.0 (Integra / Civic Type R): the K24's voice, smaller and higher strung. It idles at
-// 800, the high cam comes in at 5,800 and it revs to 8,600, so the VTEC howl lives higher up.
-ENGINES.k20 = { ...ENGINES.k24, label: 'Honda K20A 2.0 inline-four (Type R i-VTEC)', idleRpm: 800, redline: 8400, crankFlare: 1800,
+// K20 v1 (the D16 and B16 are built on it, and keep it): the K24's voice, smaller and higher strung,
+// pitched 2.52x above true-to-rpm.
+const K20_V1 = { ...ENGINES.k24, label: 'Honda K20A 2.0 inline-four (Type R i-VTEC)', idleRpm: 800, redline: 8400, crankFlare: 1800,
   // matched to a recording of the owner's own Honda (revs held at 2,000-6,600 and a flyby under
   // load): a strong, clean firing note (rpm / 30) carries the sound, its harmonics well below it
   // and little rasp, so the pitch is clear and climbs with the revs. Smooth pulses, a light rasp,
@@ -244,6 +268,27 @@ ENGINES.k20 = { ...ENGINES.k24, label: 'Honda K20A 2.0 inline-four (Type R i-VTE
   rasp: [1700, 0.05, 7], raspLp: 3200, raspFloor: 0.4, subMin: 65, level: ENGINES.k24.level * 0.33,
   pitch: 2.52 }; // an octave and four semitones above true-to-rpm: a high, screaming four
 
+// Honda K20A 2.0 (Integra / Civic Type R), v2: built from the K24 C voice and matched to real
+// high-revving 16-valve four-cylinder recordings on Soundza (a 190E-16V: a blip from a cold idle to
+// ~3,600 and a steady hold at ~6,300; Soundza has no K20 itself). Its pitch is true to the revs
+// (v1 was 2.52x higher). An open, bright sound: the energy sits at 1.2-2.5 kHz and stays strong to
+// 10 kHz, roughly half tone and half air and rasp; a busy, ticking idle; the 3rd order (1.5x the
+// firing note) and the 4th carry the blip. It idles at 800, VTEC at 5,800, revs to 8,400.
+ENGINES.k20 = { ...ENGINES.k24c, label: 'Honda K20A 2.0 inline-four (Type R i-VTEC)', idleRpm: 800, redline: 8400, crankFlare: 1800,
+  vtec: { ...ENGINES.k24.vtec, on: 5800, off: 5500, level: 1.1, rasp: 1.1, roar: 1.1, intake: 1.3 },
+  width: [20, 5],                                        // sharp pulses: strong high harmonics
+  muff: [900, 3500, 0.5, 3500, 6000], muffRpm: 0.6,      // an open muffler: bright to 10 kHz
+  rasp: [1800, 0.2, 12], raspFloor: 0.6, sizzle: 1.2, flowRoar: 0.8, // about half air and rasp
+  tick: 8, idleNoise: 6,                                 // a busy, ticking idle (valve train and injectors)
+  // [multiple of the firing note, dB, Q, in from, full at, out from, gone at, load | coast]
+  orderEq: [[1.5, 8, 3, 1500, 3000, 0, 0, 'load'], [2, -7, 2.0, 2500, 1500, 900, 765, 'coast']],
+  stateEq: { // idle voice and revving voice [Hz, Q, dB], fitted to the recordings' band shares
+    idle: [[40, 1, -6], [105, 0.9, -10], [250, 0.9, -3], [650, 0.9, 3], [1500, 0.9, 10], [3800, 0.9, 14], [9000, 0.6, 22], [76, 4, 0]],
+    rev: [[40, 0.9, 0], [100, 1.4, -2], [330, 1, -2], [650, 1.1, 0], [1500, 0.9, 5], [3800, 0.9, 9], [9000, 0.6, 16]],
+    revDb: 0, idleDb: 4 },
+  pitch: 1, level: 0.38,
+  itb: ENGINES.m20.itb, itbOnLimiter: true }; // ITBs: the M20's ITB sound (the K24 it's built on keeps only a trace of it), kept on the limiter
+
 // Nissan SR20DET 2.0 turbo (S13 Silvia): an even-firing four like the Hondas, but a deeper,
 // rougher, more mechanical note with no VTEC, and the factory turbo on top: a light spool and the
 // soft 'poof' of the factory blow-off.
@@ -253,8 +298,11 @@ ENGINES.sr20 = { ...ENGINES.k24, label: 'Nissan SR20DET 2.0 inline-four turbo', 
 
 // Honda D16A6 1.6 SOHC 16-valve (EF Civic Si): the same voice (fitted to the same recording), no
 // VTEC, a shorter rev range and a lazier idle at 750.
-ENGINES.d16 = { ...ENGINES.k20, label: 'Honda D16A6 1.6 inline-four (SOHC, no VTEC)', idleRpm: 750, redline: 6800, crankFlare: 1500,
-  vtec: null, zing: { ...ENGINES.k20.zing, vtec: false, from: 3500, to: 7000, base: 0.5 }, level: ENGINES.k20.level * 1.45 };
+ENGINES.d16 = { ...K20_V1, label: 'Honda D16A6 1.6 inline-four (SOHC, no VTEC)', idleRpm: 750, redline: 6800, crankFlare: 1500,
+  vtec: null, zing: { ...K20_V1.zing, vtec: false, from: 3500, to: 7000, base: 0.5 }, level: K20_V1.level * 1.45,
+  // ITBs: the M20's ITB sound (the K24 it's built on keeps only a trace of it), at half its trumpet
+  // level and following the D16's climb with the revs: it is quiet low down and loud at the top
+  itb: { ...ENGINES.m20.itb, level: 0.2, roar: 0.6 }, itbFollowRpm: true, itbOnLimiter: true }; // (kept on the limiter)
 
 
 // BMW S50B32 3.2 straight-six (E36 M3 Evo): the M20's voice, made a race six. Short-stroke, double
@@ -344,10 +392,10 @@ ENGINES.s14 = { ...ENGINES.m20, label: 'BMW S14B23 2.3 inline-four (E30 M3)',
 
 // Honda B16A 1.6 DOHC VTEC (EF9 Civic SiR): the K20's voice, a little smaller and raspier. The
 // high cam comes in at 5,500 and it howls on to 8,200.
-ENGINES.b16 = { ...ENGINES.k20, label: 'Honda B16A 1.6 inline-four (DOHC VTEC)', idleRpm: 750, redline: 8000, crankFlare: 1650,
+ENGINES.b16 = { ...K20_V1, label: 'Honda B16A 1.6 inline-four (DOHC VTEC)', idleRpm: 750, redline: 8000, crankFlare: 1650,
   rpmEq: [[680, 1.15, 1.8, 4300, 7600], [230, 1.0, -5, 4300, 7600]],
-  vtec: { ...ENGINES.k20.vtec, on: 5500, off: 5200 },
-  zing: { ...ENGINES.k20.zing, from: 3200, to: 6600, base: 0.45 },
+  vtec: { ...K20_V1.vtec, on: 5500, off: 5200 },
+  zing: { ...K20_V1.zing, from: 3200, to: 6600, base: 0.45 },
   rasp: [1500, 0.04, 15] };
 
 // Mazda 13B two-rotor Wankel (FC RX-7): the brap.
@@ -787,8 +835,10 @@ export class M20Dsp {
       this.offT = 0;
       if (c.throttle > 0.6 && this.rpmS > 3500) this.popArmed = true;
     }
-    const P = EXHAUSTS[exhaustName(t.exhaust)];
-    for (const k in P) this.X[k] += (P[k] - this.X[k]) * 0.03; // ~0.1 s glide when you swap pipes
+    const P = EXHAUSTS[exhaustName(t.exhaust)], loudOnly = this.E.exhaustLoud;
+    // (an engine with exhaustLoud keeps the stock voicing and takes only the louder pipe's level and
+    // its more open muffler)
+    for (const k in P) this.X[k] += ((loudOnly && k !== 'level' && k !== 'open' ? EXHAUSTS.stock[k] : P[k]) - this.X[k]) * 0.03; // ~0.1 s glide when you swap pipes
     c.idleRpm = t.idleRpm;
     if (this.mode === 'crank') {
       c.rpm = crankRpm(dt, t.idleRpm, this.E.crankFlare); c.throttle = 0;
@@ -1005,7 +1055,8 @@ export class M20Dsp {
       // on the rev limiter the ITBs stay out of it: the redline sounds just as it does without them
       // (only when it is really on the limiter, cutting: not on the way up to it; in at once as it
       // cuts, held for 0.35 s after each cut so a bouncing limiter stays clean, back over 0.2 s)
-      const atLim = this.target.solo !== 'itb' && (this.target.limOn || this.target.cut);
+      // (itbOnLimiter: an engine whose ITBs keep going on the limiter, bouncing with it)
+      const atLim = !this.E.itbOnLimiter && this.target.solo !== 'itb' && (this.target.limOn || this.target.cut);
       this.itbLimHold = atLim ? 0.35 * fs : Math.max(0, this.itbLimHold - 1);
       const limT = this.itbLimHold > 0 ? 1 : 0;
       this.itbLim += (limT - this.itbLim) * (limT ? 1 / (0.01 * fs) : 1 / (0.2 * fs));
@@ -1016,7 +1067,7 @@ export class M20Dsp {
       // (the exhaust is ducked by mix squared: as much as the trumpets' power covers it)
       const itbMix = solo ? 1 : (I.mix ?? 1) * ITB_LEVEL * itbKeep;
       // with a louder exhaust the trumpets get angrier too: 0 stock, 0.5 street, 1 race
-      const aggro = Math.min(1, Math.max(0, (X.level - 1) / 0.5));
+      const aggro = E.exhaustLoud ? 0 : Math.min(1, Math.max(0, (X.level - 1) / 0.5));
       for (let k = 0; k < ncyl; k++) {
         // new cycle for this cylinder is detected from crank position alone; the random
         // timing scatter only moves where its pulse lands (otherwise one cycle can trigger twice)
@@ -1050,7 +1101,7 @@ export class M20Dsp {
           }
           this.tickEnv = 1;
           // every stack breathes a little differently (fixed), and no two strokes are alike
-          if (this.I) this.itbJ[k] = Math.max(0.15, (1 + this.I.uneven * (1 + 0.5 * Math.min(1, Math.max(0, (X.level - 1) / 0.5))) * ITB_UNEVEN[k % 8] + this.I.octave * (k % 2 ? -1 : 1)) * (1 + this.I.jitter * randn()));
+          if (this.I) this.itbJ[k] = Math.max(0.15, (1 + this.I.uneven * (1 + 0.5 * (E.exhaustLoud ? 0 : Math.min(1, Math.max(0, (X.level - 1) / 0.5)))) * ITB_UNEVEN[k % 8] + this.I.octave * (k % 2 ? -1 : 1)) * (1 + this.I.jitter * randn()));
         }
         this.lastX[k] = xc;
         let x = xc - this.tjit[k];
@@ -1299,6 +1350,9 @@ export class M20Dsp {
         if (r >= P[P.length - 1][0]) db = P[P.length - 1][1];
         else for (let k = 1; k < P.length; k++) if (r < P[k][0]) { const u = Math.max(0, (r - P[k - 1][0]) / (P[k][0] - P[k - 1][0])); db = P[k - 1][1] + (P[k][1] - P[k - 1][1]) * u; break; }
         y *= Math.pow(10, db / 20);
+        // itbFollowRpm: the trumpets follow the same climb, from its loudest point down (so an engine
+        // that is quiet low in the revs doesn't have them blaring over it there)
+        if (E.itbFollowRpm) { let top = -99; for (const q of P) top = Math.max(top, q[1]); this.itbRpmG = Math.pow(10, (db - top) / 20); }
       }
       y = this.dcHp.run(y);
       // outdoor room: a ground reflection (~3 ms) and nearby surfaces (7, 13 ms), plus a short,
@@ -1314,7 +1368,7 @@ export class M20Dsp {
       // the trumpets on their own (set({ solo: 'itb' })): no exhaust, starter, tick or turbo
       if (solo) y = 0;
       if (itbAct) {
-        y += this.itbOut * itbMix;
+        y += this.itbOut * itbMix * (E.itbFollowRpm && E.rpmDb ? this.itbRpmG ?? 1 : 1);
         // the whole car with ITBs on the throttle: low cut here, the rest after the output stage
         // (below). It comes in with the throttle, so the idle is left exactly as it was
         this.itbEqW = itbFull * Math.min(1, 3 * thr); // (a partial mix is already in the filters)
@@ -1360,13 +1414,14 @@ export class M20Dsp {
         }
       }
       if (solo) y *= 0.6; // on their own: headroom, so the trumpets' peaks stay out of the limiter
-      const drive = 0.38 * E.level * X.level * (E.vtec ? 1 + (E.vtec.level - 1) * this.vtecS : 1);
+      // exhaustLoud: the pipe's level goes after the output stage (clean gain), not into it (more bite)
+      const drive = 0.38 * E.level * (E.exhaustLoud ? 1 : X.level) * (E.vtec ? 1 + (E.vtec.level - 1) * this.vtecS : 1);
       // the recorded flutter and the blow-off valve: the same loudness whatever the engine and
       // exhaust (they skip its EQ, room and level, which were set for the exhaust note)
       y *= camGain;
       if (this.turboOut) y += this.turboOut * 0.38 / (drive * (E.post || 1));
       if (scY) y += scY / (drive * (E.post || 1)); // (the same on every engine too)
-      let o = Math.tanh(y * drive) * 1.35 * (E.post || 1); // gentle: mostly linear, only peaks round off
+      let o = Math.tanh(y * drive) * 1.35 * (E.post || 1) * (E.exhaustLoud ? X.level : 1); // gentle: mostly linear, only peaks round off
       // soft knee above 0.9 so loud engines never clip the output
       if (o > 0.9) o = 0.9 + 0.1 * Math.tanh((o - 0.9) / 0.1);
       else if (o < -0.9) o = -0.9 - 0.1 * Math.tanh((-o - 0.9) / 0.1);
