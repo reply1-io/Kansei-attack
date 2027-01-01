@@ -1,0 +1,37 @@
+// Midnight. Everything is black until something lights it: two weak old headlights, the odd street lamp, and the red behind the tail lamps.
+export const night = { on: { value: 0 }, head: { value: null }, fwd: { value: null }, side: { value: null }, up: { value: null }, lamps: { value: null }, tail: { value: null }, red: { value: 0 } };
+export const isNight = true;
+export function nightSetup(T) { for (const k of ['head', 'fwd', 'side', 'up', 'tail']) night[k].value = new T.Vector3(); night.lamps.value = [0, 1, 2, 3].map(() => new T.Vector4(0, -1e4, 0, 0)); }
+const NAMES = [['uNt', 'on'], ['uHp', 'head'], ['uHf', 'fwd'], ['uHs', 'side'], ['uHu', 'up'], ['uSl', 'lamps'], ['uTp', 'tail'], ['uRd', 'red']];
+// added to everything in the world by js/retro.js
+export function darken(s) {
+  for (const [a, b] of NAMES) s.uniforms[a] = night[b];
+  s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  s.fragmentShader = `varying vec3 vWp; uniform float uNt, uRd; uniform vec3 uHp, uHf, uHs, uHu, uTp; uniform vec4 uSl[4];
+  vec3 midnight(vec3 c, vec3 p) {
+    vec3 n = normalize(cross(dFdx(p), dFdy(p)) + 1e-6), q = p - uHp; float d = length(q), a = dot(q, uHf), x = abs(dot(q, uHs)) / max(a, 0.6), y = dot(q, uHu) / max(a, 0.6);
+    float gray = dot(c, vec3(0.3, 0.59, 0.11)), white = smoothstep(0.5, 0.78, min(c.r, min(c.g, c.b)));
+    // low beams: wide and short, cut off just above the nose, with a little stray light into the trees
+    float beam = smoothstep(1.35, 0.12, x) * (smoothstep(0.1, -0.03, y) + 0.13 * smoothstep(0.55, 0.05, y)) * smoothstep(-0.4, 1.2, a) / (1.0 + d * d / 900.0), face = mix(0.5, 1.0, abs(dot(n, q / max(d, 0.1))));
+    vec3 light = vec3(0.034, 0.04, 0.056) + vec3(1.0, 0.9, 0.7) * beam * face * (1.45 + 1.3 * white);
+    for (int i = 0; i < 4; i++) { vec3 l = uSl[i].xyz - p; float r = dot(l, l); light += vec3(0.78, 0.88, 1.0) * uSl[i].w * (0.25 + 0.75 * max(0.0, l.y) / sqrt(r + 0.1)) * (1.0 + 0.5 * white) / (1.0 + r / 42.0) * smoothstep(1500.0, 300.0, r); }
+    vec3 t = p - uTp; light += vec3(1.0, 0.07, 0.04) * uRd * smoothstep(0.3, -0.9, dot(t, uHf)) / (1.0 + dot(t, t) / 2.2);
+    return mix(vec3(gray), c, 0.62) * light;
+  }\n` + s.fragmentShader.replace('#include <fog_fragment>', 'if (uNt > 0.5) gl_FragColor.rgb = midnight(gl_FragColor.rgb, vWp);\n#include <fog_fragment>');
+}
+// the glow you see when you look at a light: a hot middle and a soft halo
+export function glowTex(T) { const n = 64, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), d = x.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const r = Math.hypot(i - 31.5, j - 31.5) / 32, v = Math.min(1, Math.max(0, 1 - r) ** 2.6 * 0.55 + (r < 0.13 ? 1 : Math.max(0, 1 - (r - 0.13) / 0.1) * 0.8)), k = (j * n + i) * 4; d.data[k] = d.data[k + 1] = d.data[k + 2] = 255; d.data[k + 3] = v * 255; } x.putImageData(d, 0, 0); return new T.CanvasTexture(c); }
+export class Lights { // the glows themselves, and which street lamps are near enough to matter
+  constructor(T, scene) { this.T = T; this.map = glowTex(T); this.v = new T.Vector3(); const s = (color, n) => Array.from({ length: n }, () => { const o = new T.Sprite(new T.SpriteMaterial({ map: this.map, color, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })); o.renderOrder = 4; o.visible = false; scene.add(o); return o; }); this.front = s('#fff3d6', 4); this.back = s('#ff2a18', 2); this.street = s('#dfeaff', 14); this.near = 0; }
+  // p, M: where the car is and how it is turned. cam: the camera
+  step(p, M, brake, lamps, cam, shine) {
+    const at = (x, y, z, o) => o.set(p[0] + M[0] * x + M[3] * y + M[6] * z, p[1] + M[1] * x + M[4] * y + M[7] * z, p[2] + M[2] * x + M[5] * y + M[8] * z), n = night; n.fwd.value.set(M[6], M[7], M[8]); n.side.value.set(M[0], M[1], M[2]); n.up.value.set(M[3], M[4], M[5]); at(0, 0.12, 1.9, n.head.value); at(0, 0.1, -2.1, n.tail.value); n.red.value = brake ? 1.1 : 0.34;
+    const face = (o, way) => { this.v.copy(cam.position).sub(o.position).normalize(); return Math.max(0, (this.v.x * M[6] + this.v.y * M[7] + this.v.z * M[8]) * way); };
+    this.front.forEach((o, i) => { at([-0.63, -0.44, 0.44, 0.63][i], 0.1, 2.06, o.position); const f = face(o, 1); o.visible = f > 0.05; o.scale.setScalar(0.35 + 1.5 * f * f); o.material.opacity = Math.min(1, f * 1.6); });
+    this.back.forEach((o, i) => { at(i ? 0.58 : -0.58, 0.15, -2.24, o.position); const f = face(o, -1); o.visible = f > 0.05; o.scale.setScalar(brake ? 1.5 : 0.95); o.material.opacity = f * (brake ? 0.75 : 0.3); });
+    const c = cam.position, L = lamps.map((l) => [(l[0] - p[0]) ** 2 + (l[2] - p[2]) ** 2, l, (l[0] - c.x) ** 2 + (l[2] - c.z) ** 2]); L.sort((a, b) => a[0] - b[0]); let sum = 0;
+    for (let i = 0; i < 4; i++) { const q = L[i], o = n.lamps.value[i]; if (!q) { o.w = 0; continue; } o.set(...q[1].slice(0, 3), 1.5); sum += 1.5 / (1 + (q[0] + (q[1][1] - p[1]) ** 2) / 42); } this.near = sum;
+    L.sort((a, b) => a[2] - b[2]); this.street.forEach((o, i) => { const q = L[i]; o.visible = !!q && q[2] < 400 * 400; if (!o.visible) return; o.position.set(...q[1]); o.scale.setScalar(2.6 + Math.sqrt(q[2]) * 0.035); o.material.opacity = Math.min(1, 1.3 - Math.sqrt(q[2]) / 420); });
+  }
+  hide() { for (const o of [...this.front, ...this.back, ...this.street]) o.visible = false; }
+}

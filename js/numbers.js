@@ -1,7 +1,7 @@
 // Every number for money, medals and prices, in one place. Change a number, save, done.
 
 // Medals for each road, easiest first.
-//   time:  beat this, in minutes:seconds. On the loops (tsukuba, aoi) it is one lap
+//   time:  beat this, in minutes:seconds. On a loop it is one lap
 //   first: CR the first time you earn it
 //   again: CR every time after that
 export const MEDALS = {
@@ -11,29 +11,29 @@ export const MEDALS = {
     { name: 'Gold', time: '2:45', first: 6000, again: 1100 },
     { name: 'Kansei', time: '2:30', first: 12000, again: 1800 },
   ],
-  tsukuba: [
-    { name: 'Bronze', time: '1:41', first: 1000, again: 200 },
-    { name: 'Silver', time: '1:31', first: 2000, again: 350 },
-    { name: 'Gold', time: '1:24', first: 4000, again: 550 },
-    { name: 'Kansei', time: '1:17.5', first: 8000, again: 900 },
-  ],
   hebi: [
     { name: 'Bronze', time: '2:36', first: 1200, again: 300 },
     { name: 'Silver', time: '2:18', first: 2500, again: 550 },
     { name: 'Gold', time: '2:03', first: 5000, again: 900 },
     { name: 'Kansei', time: '1:52', first: 10000, again: 1500 },
   ],
-  tenku: [
-    { name: 'Bronze', time: '3:24', first: 1500, again: 400 },
-    { name: 'Silver', time: '3:00', first: 3000, again: 700 },
-    { name: 'Gold', time: '2:41', first: 6000, again: 1100 },
-    { name: 'Kansei', time: '2:27', first: 12000, again: 1800 },
+  kasumi: [
+    { name: 'Bronze', time: '4:12', first: 1500, again: 400 },
+    { name: 'Silver', time: '3:42', first: 3000, again: 700 },
+    { name: 'Gold', time: '3:18', first: 6000, again: 1100 },
+    { name: 'Kansei', time: '3:00', first: 12000, again: 1800 },
   ],
-  aoi: [
-    { name: 'Bronze', time: '2:55', first: 1200, again: 350 },
-    { name: 'Silver', time: '2:36', first: 2500, again: 550 },
-    { name: 'Gold', time: '2:17', first: 4500, again: 850 },
-    { name: 'Kansei', time: '2:08', first: 9000, again: 1400 },
+  tsukikage: [
+    { name: 'Bronze', time: '4:26', first: 1700, again: 450 },
+    { name: 'Silver', time: '3:54', first: 3400, again: 800 },
+    { name: 'Gold', time: '3:30', first: 6800, again: 1250 },
+    { name: 'Kansei', time: '3:10', first: 13500, again: 2000 },
+  ],
+  oboro: [
+    { name: 'Bronze', time: '4:06', first: 1700, again: 450 },
+    { name: 'Silver', time: '3:36', first: 3400, again: 800 },
+    { name: 'Gold', time: '3:14', first: 6800, again: 1250 },
+    { name: 'Kansei', time: '2:55', first: 13500, again: 2000 },
   ],
 };
 export const NO_MEDAL = 200;  // CR for finishing without a medal
