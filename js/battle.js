@@ -3,7 +3,10 @@
 import { Car, STEP } from './physics.js';
 import { BASE } from './cars.js';
 import { Driver, racingLine } from './driver.js';
-export const TEAM = 'The Kansei Runners', PUSH = 0.855, CUSHION = 0.9; // PUSH: how much of the grip he dares to use. CUSHION: seconds added to his own time for the medal, so he always earns it
+export const TEAM = 'The Kansei Runners', PUSH = 0.85, CUSHION = 0.9; // PUSH: how much of the grip he dares to use. CUSHION: seconds added to his own time for the medal, so he always earns it
+export const NERVE = { kuromori: 0.95, hebi: 0.96, oboro: 0.88, kasumi: 0.87, tsukikage: 0.85 }; // how hard he dares to go on each road. If your car is a handful there, he backs off a little until he can finish clean
+export const EASE = { kuromori: 1.04, hebi: 1.035, oboro: 1.013, kasumi: 1.01, tsukikage: 1.014 }; // the Kansei medal is his own time, made this much longer, so he always earns it with a little in hand
+export const medalTime = (world, t) => Math.ceil(t * (EASE[world.id] || 1.01) + CUSHION);
 export const WIN = { first: 8000, again: 2500 }; // CR for beating him, the first time on a road and after that
 export const LINE = { from: 52, end: 26 }; // the start line, and how far before the end of the road the finish is
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sizeOf = (c) => { const b = c.spec.box; return b ? { x: b.x, z: (b.front - b.rear) / 2, mid: (b.front + b.rear) / 2 } : { x: 0.82, z: 2.12, mid: -0.12 }; };
@@ -20,7 +23,7 @@ export function touch(a, b) {
 const grid = (world, side) => { const q = world.spawn(12), s = world.S[world.nearest(q.x, q.z).i], o = s.w * 0.22 * side, x = s.x - s.tz * o, z = s.z + s.tx * o; return { x, z, y: world.height(x, z), yaw: q.yaw }; };
 const LINES = new WeakMap(), lineOf = (world) => { if (!LINES.has(world)) LINES.set(world, racingLine(world)); return LINES.get(world); };
 export class Rival {
-  constructor(world, setup, push = PUSH) { this.world = world; this.car = new Car(BASE, setup, world.ground); this.car.auto = true; this.car.extra = world.contact; this.brain = new Driver(world, this.car, lineOf(world), push); this.reset(); }
+  constructor(world, setup, push = NERVE[world.id] || PUSH) { this.world = world; this.car = new Car(BASE, setup, world.ground);  this.car.extra = world.contact; this.brain = new Driver(world, this.car, lineOf(world), push); this.reset(); }
   reset() { const q = grid(this.world, -1); this.car.place(q.x, q.y, q.z, q.yaw); this.t = 0; this.time = 0; this.stuck = 0; this.done = false; this.back = 0; this.brain.think(); }
   get s() { return this.brain.s; }
   step(foe) { // one step of the physics
@@ -32,6 +35,6 @@ export class Rival {
 }
 // his time alone on the road in this exact car, driven for real but without drawing it. It works in small bites so the menus never stutter
 export class Trial {
-  constructor(world, setup, push = PUSH) { this.world = world; this.setup = setup; this.push = push; this.r = new Rival(world, setup, push); this.tries = 0; this.result = null; }
-  work(ms) { const end = performance.now() + ms; while (!this.result) { for (let i = 0; i < 120 && !this.r.done; i++) this.r.step(null); if (this.r.done && !this.r.back) this.result = { t: this.r.time, push: this.push }; else if (this.r.back || this.r.time > 900) { if (++this.tries > 3) { if (this.r.done || this.r.time > 900) this.result = { t: this.r.time, push: this.push }; else this.r.back = -99; } else { this.push *= 0.93; this.r = new Rival(this.world, this.setup, this.push); } } if (performance.now() > end) break; } return this.result; } // if a car is too wild to finish clean, he takes it a little easier and goes again
+  constructor(world, setup, push = NERVE[world.id] || PUSH) { this.world = world; this.setup = setup; this.push = push; this.r = new Rival(world, setup, push); this.tries = 0; this.result = null; }
+  work(ms) { const end = performance.now() + ms; while (!this.result) { for (let i = 0; i < 120 && !this.r.done; i++) this.r.step(null); if (this.r.done && !this.r.back) this.result = { t: this.r.time, push: this.push }; else if (this.r.back || this.r.time > 900) { if (++this.tries > 4) { if (this.r.done || this.r.time > 900) this.result = { t: this.r.time, push: this.push }; else this.r.back = -99; } else { this.push *= 0.93; this.r = new Rival(this.world, this.setup, this.push); } } if (performance.now() > end) break; } return this.result; } // if a car is too wild to finish clean, he takes it a little easier and goes again
 }

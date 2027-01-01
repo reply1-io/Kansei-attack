@@ -17,7 +17,7 @@ import { cleanArt, cleanList } from './livery.js';
 import { OPTIONS, FIT0, ENGINES, owns, REFUND, option, REV_MAX } from './catalog.js';
 import { aeroOf, kgOf, specOf, dyno } from './build.js';
 import { makeBench } from './bench.js';
-import { Rival, Trial, touch, TEAM, WIN, LINE } from './battle.js';
+import { Rival, Trial, touch, TEAM, WIN, LINE, medalTime } from './battle.js';
 import { MEDALS, RIMS, SIZES, STRETCHED, SEMI, poundsAdded, payout, chase, seconds, par, goal } from './numbers.js';
 import { makeShop, LAMPS, TOP } from './shop.js';
 import { makeGhost } from './ghost.js';
@@ -96,13 +96,13 @@ async function openRoad(id, bar) {
   const road = await fetch(ROADS[id].file).then((q) => { if (!q.ok) throw new Error('The road did not load'); return q.json(); }), set = { ...TEX, tile: TILES };
   if (road.style === 'pass') { if (!TEX.pass) { const [a, b, c, d] = await Promise.all([tex('tex/road-pass.png'), tex('tex/stone.png'), tex('tex/tallgrass.png', { flat: 1 }), tex('tex/overhang.png', { flat: 1 })]); TEX.pass = { road: a, stone: b, grass: c, lean: d }; } Object.assign(set, TEX.pass); } const own = ROADS[id].road; if (own) { if (!TEX['r-' + own]) TEX['r-' + own] = await tex('tex/' + own + '.png'); set.road = TEX['r-' + own]; }
   const w = await buildWorld(T, road, set, (v) => bar(0.1 + v * 0.9)); if (world) { scene.remove(world.group); world.dispose(); }
-  world = w; age(T, w.group); scene.add(w.group); scene.fog.near = isNight ? 30 : w.fog; scene.fog.far = isNight ? 380 : w.far; save.road = id; if (car) car.ground = w.ground; else car = new Car(BASE, ride, w.ground); car.extra = w.contact; hud = makeHud($('dial'), w.S, w.length); title.road(ROADS[id].name, ROADS[id].battle || 'Downhill battle'); rp = new Replay(w, ride);
+  w.id = id; world = w; age(T, w.group); scene.add(w.group); scene.fog.near = isNight ? 30 : w.fog; scene.fog.far = isNight ? 380 : w.far; save.road = id; if (car) car.ground = w.ground; else car = new Car(BASE, ride, w.ground); car.extra = w.contact; hud = makeHud($('dial'), w.S, w.length); title.road(ROADS[id].name, ROADS[id].battle || 'Downhill battle'); rp = new Replay(w, ride);
 }
 let moving = false;
 // ---- the Kansei time for this road in this car: the rival drives it alone, out of sight, a little at a time while you are in the menus. Known times are kept
 const PARTS = ['engine', 'intake', 'cams', 'turbo', 'gearbox', 'diff', 'brakes', 'handbrake', 'angle', 'ecu'], parKey = () => { const { mods, popAmount, popSpeed, flames, ...q } = ride; return save.road + CAR.id + JSON.stringify([q, PARTS.map((k) => mods[k])]); };
-let known = {}, trial = null, parNow = '', parWait = 0; try { known = JSON.parse(localStorage.getItem('kansei-times')) || {}; } catch (e) {}
-function findPar(ms) { if (!world || moving) return; const k = parKey(); if (k !== parNow) { parNow = k; trial = null; parWait = ms > 100 ? 0 : 0.5; const q = known[k]; if (q) par[save.road] = Math.ceil(q[0] + 0.9); else trial = new Trial(world, structuredClone(ride)); } if (!trial) return; if (parWait > 0 && ms < 100) { parWait -= 1 / 30; return; } const r = trial.work(ms); if (!r) return; known[k] = [Math.round(r.t * 100) / 100, r.push]; const all = Object.keys(known); if (all.length > 80) delete known[all[0]]; trial = null; par[save.road] = Math.ceil(r.t + 0.9); try { localStorage.setItem('kansei-times', JSON.stringify(known)); } catch (e) {} if (!$('p-map').hidden && !$('phone').hidden) page('map'); }
+let known = {}, trial = null, parNow = '', parWait = 0; try { known = JSON.parse(localStorage.getItem('kansei-times-2')) || {}; } catch (e) {}
+function findPar(ms) { if (!world || moving) return; const k = parKey(); if (k !== parNow) { parNow = k; trial = null; parWait = ms > 100 ? 0 : 0.5; const q = known[k]; if (q) par[save.road] = medalTime(world, q[0]); else trial = new Trial(world, structuredClone(ride)); } if (!trial) return; if (parWait > 0 && ms < 100) { parWait -= 1 / 30; return; } const r = trial.work(ms); if (!r) return; known[k] = [Math.round(r.t * 100) / 100, r.push]; const all = Object.keys(known); if (all.length > 80) delete known[all[0]]; trial = null; par[save.road] = medalTime(world, r.t); try { localStorage.setItem('kansei-times-2', JSON.stringify(known)); } catch (e) {} if (!$('p-map').hidden && !$('phone').hidden) page('map'); }
 const parReady = () => parNow === parKey() && !trial;
 
 // ---- racing the Kansei Runners
