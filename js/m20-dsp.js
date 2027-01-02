@@ -350,6 +350,18 @@ ENGINES.b16 = { ...ENGINES.k20, label: 'Honda B16A 1.6 inline-four (DOHC VTEC)',
   zing: { ...ENGINES.k20.zing, from: 3200, to: 6600, base: 0.45 },
   rasp: [1500, 0.04, 15] };
 
+// Toyota 4A-GE 1.6 16-valve (AE86): the S14's true-to-rpm four, smaller and lighter on its feet. Less bark low down,
+// then from about 4,500 the intake opens up (T-VIS) and it turns into a hard, raspy howl all the way to 7,600.
+ENGINES['4age'] = { ...ENGINES.s14, label: 'Toyota 4A-GE 1.6 inline-four (16-valve)', idleRpm: 850, redline: 7600, crankFlare: 1600,
+  cylGain: [1.03, 0.94, 1.04, 0.96], cylTiming: [0, 1.1, -0.8, 0.8], header: [0.0011, 0.0014], pipe: [2.7, 2.7], width: [22, 6],
+  muff: [560, 950, 0.12, 2000, 1700], body: [150, 3.5], drone: [290, 1.4], rumble: [300, 0.05, 0.2],
+  rpmDb: [[850, -5], [3000, -2], [4500, 0], [6000, 2.5], [7600, 4]],
+  zing: { harmonics: [[2, 1], [3, 0.6], [4, 0.45], [6, 0.2]], level: 0.24, from: 4300, to: 7200 },
+  rpmEq: [[900, 1.1, 3.5, 4300, 7000], [2600, 0.8, 5, 4300, 7000]], rasp: [1900, 0.13, 0.5], intake: [560, 0.1, 0.16], level: 0.95 };
+// Toyota 4A-GE 20-valve (AE111 Black Top): the same four with a throttle body per cylinder, louder at the intake, to 8,200
+ENGINES['4age20'] = { ...ENGINES['4age'], label: 'Toyota 4A-GE 1.6 inline-four (20-valve)', idleRpm: 900, redline: 8200, width: [20, 6], intake: [620, 0.12, 0.3],
+  zing: { ...ENGINES['4age'].zing, level: 0.3, from: 4000, to: 7800 }, rpmDb: [[900, -4.5], [3000, -1.5], [4500, 0.5], [6000, 3], [8200, 5]] };
+
 // Mazda 13B two-rotor Wankel (FC RX-7): the brap.
 ENGINES.rotary13b = {
     label: 'Mazda 13B two-rotor Wankel',
