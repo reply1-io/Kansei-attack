@@ -29,10 +29,16 @@ export const TEAMS = [
 ];
 export const teamOf = (id) => TEAMS.find((t) => t.id === id), ownerOf = (road) => TEAMS.find((t) => t.road === road);
 // what is saved for each team: beat, how many of them you have beaten in order, and pal: true if you made friends, false if you sent them home
-export const cleanTeams = (q) => Object.fromEntries(TEAMS.map((t) => { const v = (q && q[t.id]) || {}, beat = Math.max(0, Math.min(t.drivers.length, Math.floor(+v.beat) || 0)); const pal = beat === t.drivers.length && typeof v.pal === 'boolean' ? v.pal : null; return [t.id, { beat, pal, join: pal && [0, 1, 2].includes(v.join) ? v.join : null }]; })); // join: which of them joined the JUNKIES
+export const cleanTeams = (q) => Object.fromEntries(TEAMS.map((t) => { const v = (q && q[t.id]) || {}, beat = Math.max(0, Math.min(t.drivers.length, Math.floor(+v.beat) || 0)); const pal = beat === t.drivers.length && typeof v.pal === 'boolean' ? v.pal : null; return [t.id, { beat, pal, join: pal && [0, 1, 2].includes(v.join) ? v.join : null, lost: beat === t.drivers.length && !pal && v.lost === true, def: Math.max(0, Math.floor(+v.def) || 0) }]; })); // lost: they took the road back. def: how many times you have defended it
+// ---- defending. A team you beat, and did not befriend, comes back for its road now and then
+export const held = (S, t) => beaten(S, t) && !S[t.id].lost;
+export const canCall = (S) => TEAMS.filter((t) => beaten(S, t) && S[t.id].pal !== true);
+export const cleanSiege = (S, q) => { const back = TEAMS.find((t) => S[t.id].lost); return back ? back.id : canCall(S).some((t) => t.id === q) ? q : ''; }; // the one team that wants its road back right now, or ''
+// who they send: each driver in turn, a bit quicker and pushier than when you beat him, but never with a better car than he had
+export function defender(S, t) { const n = S[t.id].def, i = n % t.drivers.length, d = t.drivers[i], up = 1 + Math.min(3, Math.floor(n / 3)); return { i, who: { ...d, pace: Math.max(d.pace, Math.min(1, d.pace + 0.03 * up)), fight: d.fight + 0.1 * up }, pay: Math.round(d.again * 1.5 / 50) * 50 }; } // join: which of them joined the JUNKIES
 export const beaten = (S, t) => S[t.id].beat >= t.drivers.length;
 export const teamOpen = (S, t) => { const i = TEAMS.indexOf(t); return !i || beaten(S, TEAMS[i - 1]); };
 export const driverOpen = (S, t, i) => teamOpen(S, t) && i <= S[t.id].beat;
-export const roadsHeld = (S) => TEAMS.filter((t) => beaten(S, t)).length;
+export const roadsHeld = (S) => TEAMS.filter((t) => held(S, t)).length;
 // everything his car wears, the way the paint booth wants it
 export function lookOf(t) { const L = t.look, v = t.livery || {}; return { rim: L.rim, color: L.color, paint: v.paint || L.paint, livery: v.livery || [], stripe: v.stripe || '#111111', panel: v.panel || '#111111', lipColor: L.trim, sideColor: L.trim, wingColor: L.trim, towColor: L.tow || L.trim, number: 1, numberW: 0.4, numberH: 0.3, art: cleanArt(v.art) }; }
