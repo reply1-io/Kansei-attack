@@ -6,12 +6,12 @@ import { softNormals } from './soft.js';
 import { makeSheets } from './livery.js';
 const SUN = [0.35, 0.83, 0.43], S = 100, W = 600, H = 972; // the livery sheet is half the size of the car's own paint sheet, laid out the same
 const lit = (n) => 0.6 + 0.4 * Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]) + 0.05 * n[1];
-export async function makeDressup(T, shell, CAR) {
+export async function makeDressup(T, shell, CAR, crush) {
   const kits = await fetch(CAR.kits).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   const root = new T.Group(); root.position.copy(shell.position); let shade = 1;
   const shiny = (m, power) => gloss(m, { attr: '', normal: 'normal + vec3(position.x * 0.4, 0.0, position.z * 0.1) * abs(normal.y)', power, along: 'spot.z' });
-  const paints = {}; const paintMat = (slot) => paints[slot] || (paints[slot] = Object.assign(shiny(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), '0.9'), { tone: new T.Color('#fff') }));
-  const trim = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), boards = [];
+  const paints = {}; const paintMat = (slot) => paints[slot] || (paints[slot] = Object.assign(crush.wear(shiny(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), '0.9')), { tone: new T.Color('#fff') }));
+  const trim = crush.wear(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })), boards = [];
   // flat triangles into a mesh with the light painted in
   const solid = (V, colors, mat) => { const n = V.length / 9, N = new Float32Array(V.length), C = new Float32Array(V.length), c = new T.Color(); for (let i = 0; i < n; i++) { const o = i * 9, u = [0, 1, 2].map((k) => V[o + 3 + k] - V[o + k]), v = [0, 1, 2].map((k) => V[o + 6 + k] - V[o + k]), m = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...m) || 1; const f = m.map((q) => q / l), k = lit(f); c.set(colors ? colors(i) : '#ffffff'); for (let j = 0; j < 3; j++) { N.set(f, o + j * 3); C.set([c.r * k, c.g * k, c.b * k], o + j * 3); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(V, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); return new T.Mesh(g, mat); };
   const flat = (geo, mat, col, at, rot) => { const g = geo.index ? geo.toNonIndexed() : geo, m = new T.Matrix4().makeRotationFromEuler(new T.Euler(...(rot || [0, 0, 0]))).setPosition(...at); g.applyMatrix4(m); const o = solid(new Float32Array(g.attributes.position.array), () => col, mat); geo.dispose(); return o; };
@@ -23,13 +23,13 @@ export async function makeDressup(T, shell, CAR) {
   const block = (k, v, L) => { const out = stamped(k + 'Sport'); if (v === 'track') { const q = kits[k + 'Blade']; if (!L[k + 'Color']) out.add(stamped(k + 'Blade')); else if (q) out.add(solid(new Float32Array(q.v.map((x) => x / 2000)), null, paintMat(k))); } return out; };
   // where the skin of the car is, straight down from above
   const ray = new T.Raycaster(); const topAt = (x, z) => { const m = shell.matrixWorld.clone(); shell.matrixWorld.identity(); ray.set(new T.Vector3(x, 3, z), new T.Vector3(0, -1, 0)); const h = ray.intersectObject(shell, false)[0]; shell.matrixWorld.copy(m); return h ? h.point.y : 0.9; };
-  const board = document.createElement('canvas'); board.width = 64; board.height = 48; const boardTex = new T.CanvasTexture(board); boardTex.magFilter = T.NearestFilter; boardTex.minFilter = T.LinearFilter; const boardMat = new T.MeshBasicMaterial({ map: boardTex, side: T.DoubleSide }); boardMat.userData.straight = true;
+  const board = document.createElement('canvas'); board.width = 64; board.height = 48; const boardTex = new T.CanvasTexture(board); boardTex.magFilter = T.NearestFilter; boardTex.minFilter = T.LinearFilter; const boardMat = crush.wear(new T.MeshBasicMaterial({ map: boardTex, side: T.DoubleSide })); boardMat.userData.straight = true;
   const MAKE = {
     lip: (v, L) => (CAR.stamped ? block('lip', v, L) : kit('lip', 'lip')), side: (v, L) => (CAR.stamped ? block('side', v, L) : kit('side', 'side')), wing: () => (CAR.stamped ? kit('wingSport', 'wing') : kit('wing', 'wing')),
     rear() { const g = new T.Group(), k = kits.pipe; if (k) g.add(solid(new Float32Array(k.v.map((x) => x / 2000)), () => '#1a1b1e', trim)); return g; }, // chopped: what was behind the bumper
     tow(v) { const g = new T.Group(), one = (z, y) => { g.add(flat(new T.TorusGeometry(0.046, 0.013, 6, 12), paintMat('tow'), '#fff', [0.42, y, z], [0, 0, 0])); g.add(flat(new T.BoxGeometry(0.03, 0.03, 0.09), paintMat('tow'), '#fff', [0.42, y + 0.05, z - Math.sign(z) * 0.04])); }; one(CAR.tow[0], CAR.tow[1]); if (v === 'both') one(CAR.tow[2], CAR.tow[3]); return g; },
     pins() { const g = new T.Group(); for (const s of [-1, 1]) { const y = topAt(s * 0.5, 1.5); g.add(flat(new T.CylinderGeometry(0.03, 0.03, 0.008, 10), trim, '#c9ccd2', [s * 0.5, y + 0.004, 1.5])); g.add(flat(new T.CylinderGeometry(0.008, 0.008, 0.045, 6), trim, '#e8eaee', [s * 0.5, y + 0.02, 1.5])); } return g; },
-    numbers(v, look) { const g = new T.Group(); for (const s of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(look.numberW, look.numberH), boardMat); m.position.set(s * CAR.board[0], CAR.board[1], CAR.board[2]); m.rotation.y = s * Math.PI / 2; g.add(m); } return g; },
+    numbers(v, look) { const g = new T.Group(); for (const s of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(look.numberW, look.numberH), boardMat); m.geometry.rotateY(s * Math.PI / 2); m.geometry.translate(s * CAR.board[0], CAR.board[1], CAR.board[2]); g.add(m); } return g; },
     exhaust(v) { const [tx, ty, tz] = CAR.tip, r = v === 'race' ? 0.05 : 0.04, g = new T.Group(); g.add(flat(new T.CylinderGeometry(r, r, 0.2, 12, 1, true), trim, '#b9bcc4', [tx, ty, tz], [Math.PI / 2, 0, 0])); g.add(flat(new T.CircleGeometry(r * 0.95, 12), trim, '#08080a', [tx, ty, tz - 0.06], [0, Math.PI, 0])); return g; },
   };
   let chopped = false; const chop = (on) => { if (on === chopped || !shell.userData.cut) return; chopped = on; for (const [m, whole, cut] of shell.userData.cut) m.geometry = on ? cut : whole; }; // the same body with the bottom of the rear bumper cut off
