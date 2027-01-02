@@ -24,8 +24,8 @@ const LINES = new WeakMap(), lineOf = (world) => { if (!LINES.has(world)) LINES.
 export class Rival {
   constructor(world, setup, push = NERVE[world.id] || PUSH, who = {}) { this.world = world; const c = this.car = new Car(BASE, setup, world.ground), k = who.power || 1; c.extra = world.contact; if (k !== 1) c.spec = { ...c.spec, torque: c.spec.torque.map(([r, n]) => [r, n * k]), clutch: c.spec.clutch * k };
     this.brain = new Driver(world, c, lineOf(world), push * (who.pace || 1), who.fight); this.reset(); }
-  drop(s, speed) { const c = this.car, q = this.world.spawn(s); c.place(q.x, q.y, q.z, q.yaw); this.time = this.t = this.stuck = 0; this.done = false; this.brain.shiftO = 0; this.brain.park = false; c.v = [Math.sin(q.yaw) * speed, 0, Math.cos(q.yaw) * speed]; for (const w of c.wheels) w.om = speed / c.tire.radius; c.gear = 3; this.brain.think(); } // already rolling, somewhere down the road
-  reset() { const q = grid(this.world, -1); this.car.place(q.x, q.y, q.z, q.yaw); this.t = 0; this.time = 0; this.stuck = 0; this.done = false; this.back = 0; this.brain.think(); }
+  drop(s, speed) { const c = this.car, q = this.world.spawn(s); c.place(q.x, q.y, q.z, q.yaw); this.time = this.t = this.stuck = 0; this.done = false; this.brain.shiftO = 0; this.brain.lane = null; this.brain.park = false; c.v = [Math.sin(q.yaw) * speed, 0, Math.cos(q.yaw) * speed]; for (const w of c.wheels) w.om = speed / c.tire.radius; c.gear = 3; this.brain.think(); } // already rolling, somewhere down the road
+  reset() { const q = grid(this.world, -1); this.car.place(q.x, q.y, q.z, q.yaw); this.t = 0; this.time = 0; this.stuck = 0; this.done = false; this.back = 0; this.brain.think(); this.brain.lane = { o: this.brain.o, to: this.brain.s + 11, fresh: true }; }
   get s() { return this.brain.s; }
   step(foe) { // one step of the physics
     const c = this.car, b = this.brain, L = this.world.length; if (c.hold) { c.step({ steer: 0, gas: (this.t += STEP) % 0.9 < 0.5 ? 1 : 0, brake: 0, hand: 1 }); c.v[0] = c.v[2] = 0; return; } // on the line he blips the gas at you

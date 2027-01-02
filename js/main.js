@@ -188,7 +188,7 @@ addEventListener('keyup', (e) => { if (KEY[e.code]) { keys.delete(KEY[e.code]); 
 const letGo = () => { ptr.clear(); keys.clear(); sync(); }; addEventListener('blur', letGo);
 
 /* ---------- start countdown and replay ---------- */
-let crowd = null; // the girl with the board and the guy with his arms crossed
+let crowd = null; // the girl who starts the race
 function beginIntro() { const p = car.p, yaw = Math.atan2(car.R[6], car.R[8]), r = innerWidth < innerHeight ? 6.6 : 5, at = (sg) => [p[0] + Math.sin(yaw + sg * 1.571) * r, p[1] + 0.35, p[2] + Math.cos(yaw + sg * 1.571) * r]; const n = world.nearest(p[0], p[2]), q = n && world.S[n.i], along = q ? Math.sign(q.tx * Math.sin(yaw) + q.tz * Math.cos(yaw)) : 1, clear = (sg) => world.behind(at(sg)[0], at(sg)[2]) < -1e8 && !world.blocked(at(sg), p) && !(q && (sg * along < 0 ? q.gr : q.gl)); intro = { t: 0, side: clear(-1) ? -1 : clear(1) ? 1 : -1 }; }
 function skipIntro() { if (intro && intro.t < START.go) intro.t = START.go; }
 let fromRoad = false, vid = null, cutting = null; // fromRoad: replays were opened while driving. vid: the one playing. cutting: a full run that still needs saving, a moment after the line
