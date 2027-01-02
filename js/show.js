@@ -4,6 +4,8 @@ import { BASE } from './cars.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, ease = (t) => t * t * (3 - 2 * t);
 
 /* ---------- start: seconds since Drive was pressed ---------- */
+// pop-up headlights: down on the line, then up one just behind the other. t: seconds into the start, or nothing when the race is already running. Gives how far up each one is
+export const popUp = (t) => [0, 0.07].map((lag) => { if (t === null || t === undefined) return 1; const u = Math.max(0, Math.min(1, (t - 0.45 - lag) / 0.3)); return u * u * (3 - 2 * u); });
 export const START = { swing: [1.15, 1.85], go: 4.45, end: 5.4, words: [['READY', 0.62, 2.05], ['3', 2.1, 2.85], ['2', 2.88, 3.62], ['1', 3.66, 4.4]] };
 // which word to show and how big: they pop up from nothing, hold, and shrink away; GO! dips, then flies past the camera
 export function word(t) {

@@ -14,7 +14,7 @@ export const TEAMS = [
   { id: 'night', name: 'Night Shift', road: 'kuromori', car: 'civic', about: 'They clock out at midnight and drive straight here. Old Civics, no money, plenty of heart.',
     look: { paint: '#d9dbd6', rim: 'teardrop', color: 'silver', trim: '#1f3a78', fit: { lip: 'sport' } }, livery: null,
     drivers: [{ name: 'Kenta', say: 'First month in the club. Brakes early, leaves you room.', pace: 0.62, fight: 0.25, first: 1500, again: 400 }, { name: 'Mori', say: 'Knows the road, not the limit.', pace: 0.68, fight: 0.35, first: 2000, again: 500 }, { name: 'Boss Tetsu', say: 'Runs the night shift and this road. He will not just let you by.', pace: 0.74, fight: 0.5, first: 3000, again: 800 }] },
-  { id: 'snake', name: 'Snakebite', road: 'hebi', car: 'e30', about: 'Hairpin people. Nine corners in a row and they know every one of them.',
+  { id: 'snake', name: 'Snakebite', road: 'hebi', car: 'e30', about: 'Hairpin people. They know which crest will lift you and which bend will bite.',
     look: { paint: '#1d4a2c', rim: 'rpf1', color: 'gold', trim: '#d4a843', fit: { lip: 'sport' } }, livery: null,
     drivers: [{ name: 'Aki', say: 'Quick hands. Gives up the inside if you are brave.', pace: 0.78, fight: 0.55, first: 2500, again: 600 }, { name: 'Jun', say: 'Starts looking for a gap the moment he sees your bumper.', pace: 0.82, fight: 0.65, first: 3000, again: 800 }, { name: 'Boss Hebi', say: 'Named after the road. He strikes on the brakes.', pace: 0.87, fight: 0.75, first: 4500, again: 1100 }] },
   { id: 'ghost', name: 'Ghost Line', road: 'kasumi', car: 'ae86', about: 'You see their lights in the mist, then they are next to you. Their road is so narrow that getting past is half the fight.',

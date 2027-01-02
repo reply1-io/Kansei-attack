@@ -10,13 +10,17 @@ export function racingLine(world) {
   for (const [k, n] of [[12, 60], [8, 60], [5, 80], [3, 100], [2, 120], [1, 160]]) for (let q = 0; q < n; q++) for (let i = 2 * k; i < N - 2 * k; i++) { const s = S[i], x = (4 * (X(i - k) + X(i + k)) - X(i - 2 * k) - X(i + 2 * k)) / 6, z = (4 * (Z(i - k) + Z(i + k)) - Z(i - 2 * k) - Z(i + 2 * k)) / 6; o[i] = clamp(o[i] + 1.1 * (-(x - X(i)) * s.tz + (z - Z(i)) * s.tx), -lim[i], lim[i]); }
   const P = []; for (let i = 0; i < N; i++) P.push({ x: X(i), z: Z(i), o: o[i], lim: lim[i], k: 0, d: 0 });
   for (let i = 0; i < N; i++) { const a = P[Math.max(0, i - 2)], b = P[i], c = P[Math.min(N - 1, i + 2)], x1 = b.x - a.x, z1 = b.z - a.z, x2 = c.x - b.x, z2 = c.z - b.z, l = (Math.hypot(x1, z1) + Math.hypot(x2, z2)) / 2 || 1; b.k = Math.atan2(z1 * x2 - x1 * z2, x1 * x2 + z1 * z2) / l; b.d = i ? Math.hypot(b.x - P[i - 1].x, b.z - P[i - 1].z) : 0; b.up = (S[Math.min(N - 1, i + 2)].y - S[Math.max(0, i - 2)].y) / (S[Math.min(N - 1, i + 2)].s - S[Math.max(0, i - 2)].s || 1); } // k: + bends left
+  // crests: how hard the road falls away. The car gets light there, or flies, so for that moment and a little after it he can not turn or brake. Gentle ones do not count
+  const hump = P.map((_, i) => { const a = S[Math.max(0, i - 4)], b = S[i], c = S[Math.min(N - 1, i + 4)], h = b.s - a.s || 1, w = c.s - b.s || 1; return Math.max(0, ((b.y - a.y) / h - (c.y - b.y) / w) / ((h + w) / 2) - 0.004); });
+  for (let i = 0; i < N; i++) { let m = 0; for (let j = Math.max(0, i - 28); j <= i; j++) m = Math.max(m, hump[j] * (i - j < 12 ? 1 : 1 - (i - j - 12) / 18)); P[i].air = m; }
   return P;
 }
 // how fast this car can be at every point: what the tires hold in the corners, then what the brakes can do before them. push: how much of that he dares to use
 export function speeds(line, car, push) {
   const c = car.spec, t = car.tire, N = line.length, load = c.mass * G / 4, grip = t.mu * (t.ends[0][0] + t.ends[1][0]) / 2 * clamp(1 - 0.13 * (load / t.loadRef - 1), 0.55, 1.18), aero = 0.6 * ((car.setup.aeroF || 0) + (car.setup.aeroR || 0)) / c.mass, stop = Math.min(grip * 0.92 * G, (c.brakeF + c.brakeR) * 2 * Math.max(1, t.mu / 1.08) / t.radius / c.mass * 0.95);
-  const v = new Float32Array(N), side = (i, u) => Math.max(0.1, grip * (G + aero * u * u)); for (let i = 0; i < N; i++) { const k = Math.max(1e-4, Math.abs(line[i].k)); const u = Math.min(75, Math.sqrt(push * grip * G / Math.max(1e-5, k - push * grip * aero))); v[i] = u * (1 - SKILL.fast * clamp((u - 20) / 20, 0, 1) * clamp(k * 150, 0, 1)); }
-  for (let i = N - 2; i >= 0; i--) { const u = v[i + 1], used = Math.min(1, SKILL.trail * u * u * Math.abs(line[i].k) / (push * side(i, u))), a = Math.max(0.8, stop * push * Math.sqrt(1 - used * used) + G * line[i].up); v[i] = Math.min(v[i], Math.sqrt(u * u + 2 * a * line[i + 1].d)); }
+  const v = new Float32Array(N), side = (i, u) => Math.max(0.1, grip * (G + aero * u * u)); for (let i = 0; i < N; i++) { const k = Math.max(1e-4, Math.abs(line[i].k)); const u = Math.min(75, Math.sqrt(push * grip * G / Math.max(1e-5, k - push * grip * aero))); v[i] = u * (1 - SKILL.fast * clamp((u - 20) / 20, 0, 1) * clamp(k * 150, 0, 1)) * (1 - 0.36 * clamp((u - 39) / 9, 0, 1) * clamp(k * 500 - 0.5, 0, 1)); } // past 90 mph the nose needs longer to come round
+  for (let i = 0; i < N; i++) { const h = line[i].air, k = Math.abs(line[i].k); if (h > 0 && k > 0.002) v[i] = Math.min(v[i], Math.sqrt(push * grip * G / (k + push * grip * h))); }
+  for (let i = N - 2; i >= 0; i--) { const u = v[i + 1], used = Math.min(1, SKILL.trail * u * u * Math.abs(line[i].k) / (push * side(i, u))), a = Math.max(0.8, stop * push * Math.sqrt(1 - used * used) * (line[i].air > 0 ? Math.max(0.05, 1 - u * u * line[i].air / G) : 1) + G * line[i].up); v[i] = Math.min(v[i], Math.sqrt(u * u + 2 * a * line[i + 1].d)); }
   return v;
 }
 export class Driver {

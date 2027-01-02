@@ -4,7 +4,7 @@ import { Car, STEP } from './physics.js';
 import { BASE } from './cars.js';
 import { Driver, racingLine } from './driver.js';
 export const PUSH = 0.85, CUSHION = 0.9; // PUSH: how much of the grip he dares to use. CUSHION: seconds added to his own time for the medal, so he always earns it
-export const NERVE = { kuromori: 0.95, hebi: 0.96, oboro: 0.88, kasumi: 0.87, tsukikage: 0.85 }; // how hard he dares to go on each road. If your car is a handful there, he backs off a little until he can finish clean
+export const NERVE = { kuromori: 0.95, hebi: 0.92, oboro: 0.88, kasumi: 0.87, tsukikage: 0.85 }; // how hard he dares to go on each road. If your car is a handful there, he backs off a little until he can finish clean
 export const EASE = { kuromori: 1.04, hebi: 1.035, oboro: 1.013, kasumi: 1.01, tsukikage: 1.014 }; // the Kansei medal is his own time, made this much longer, so he always earns it with a little in hand
 export const medalTime = (world, t) => Math.ceil(t * (EASE[world.id] || 1.01) + CUSHION);
 export const LINE = { from: 52, end: 26 }; // the start line, and how far before the end of the road the finish is
