@@ -10,6 +10,7 @@ import * as tapes from './tapes.js';
 import { night, isNight, nightSetup, Lights } from './night.js';
 import { makeBlur } from './blur.js';
 import { START, word, introCamera, Replay } from './show.js';
+import { makeCrowd } from './crowd.js';
 import { makeTitle, makeMoney, stamp as logo } from './title.js';
 import { soften } from './type.js';
 import { UI } from './uiart.js';
@@ -146,7 +147,7 @@ async function boot() {
   size(); const bar = (v) => { loaded = v; }, wait = () => { if (demo) return; title.draw({ loaded, cr: save.cr }); requestAnimationFrame(wait); }; wait();
   const [r, s, g, t, sky] = await Promise.all([tex('tex/road.png'), tex('tex/roadside.png'), tex('tex/grass.png'), tex('tex/trees.png', { flat: 1 }), tex('tex/sky.png', { flat: 1 })]); dome.material.map = sky; dome.material.needsUpdate = true;
   Object.assign(TEX, { road: r, shoulder: s, ground: g, tree: t, rail: railTex() });
-  await openRoad(save.road, bar); scene.add(shadow); for (const o of [shadow, marks]) age(T, o); await bringCar(); respawn(save.s); if (db) ghost.online(db); await titleRun(save.road); for (const i of ['goPlay', 'win', 'goSet']) $(i).disabled = false; requestAnimationFrame(frame); window.ka = { tunes, get race() { return race; }, get pal() { return pal; }, TEAMS, challenge, cruise, get foeView() { return foeView; }, par, parReady, findPar, known, lights, get car() { return car; }, get world() { return world; }, goRoad, get save() { return save; }, get sound() { return sound; }, input, R, cam, scene, view, get rp() { return rp; }, get ghost() { return ghost; }, get demo() { return demo; }, get menu() { return menu; }, run, get result() { return result; }, get intro() { return intro; }, get shop() { return shop; }, get ride() { return ride; }, get inShop() { return inShop; }, get bench() { return bench; }, revs, refit };
+  await openRoad(save.road, bar); scene.add(shadow); for (const o of [shadow, marks]) age(T, o); await bringCar(); respawn(save.s); if (db) ghost.online(db); await titleRun(save.road); for (const i of ['goPlay', 'win', 'goSet']) $(i).disabled = false; requestAnimationFrame(frame); makeCrowd(age, scene).then((q) => { crowd = q; }, (e) => console.warn(e)); window.ka = { tunes, get race() { return race; }, get pal() { return pal; }, TEAMS, challenge, cruise, get foeView() { return foeView; }, par, parReady, findPar, known, lights, get car() { return car; }, get world() { return world; }, goRoad, get save() { return save; }, get sound() { return sound; }, input, R, cam, scene, view, get rp() { return rp; }, get ghost() { return ghost; }, get demo() { return demo; }, get menu() { return menu; }, run, get result() { return result; }, get intro() { return intro; }, get shop() { return shop; }, get ride() { return ride; }, get inShop() { return inShop; }, get bench() { return bench; }, revs, refit };
 }
 // A run: from the start banner to the finish banner in one go. Teleporting ends it; being put back on the road does not.
 const run = { score: 0, on: false, armed: false, t: 0, at: 0, split: [0, 0, 0] };
@@ -187,6 +188,7 @@ addEventListener('keyup', (e) => { if (KEY[e.code]) { keys.delete(KEY[e.code]); 
 const letGo = () => { ptr.clear(); keys.clear(); sync(); }; addEventListener('blur', letGo);
 
 /* ---------- start countdown and replay ---------- */
+let crowd = null; // the girl with the board and the guy with his arms crossed
 function beginIntro() { const p = car.p, yaw = Math.atan2(car.R[6], car.R[8]), r = innerWidth < innerHeight ? 6.6 : 5, at = (sg) => [p[0] + Math.sin(yaw + sg * 1.571) * r, p[1] + 0.35, p[2] + Math.cos(yaw + sg * 1.571) * r]; const n = world.nearest(p[0], p[2]), q = n && world.S[n.i], along = q ? Math.sign(q.tx * Math.sin(yaw) + q.tz * Math.cos(yaw)) : 1, clear = (sg) => world.behind(at(sg)[0], at(sg)[2]) < -1e8 && !world.blocked(at(sg), p) && !(q && (sg * along < 0 ? q.gr : q.gl)); intro = { t: 0, side: clear(-1) ? -1 : clear(1) ? 1 : -1 }; }
 function skipIntro() { if (intro && intro.t < START.go) intro.t = START.go; }
 let fromRoad = false, vid = null, cutting = null; // fromRoad: replays were opened while driving. vid: the one playing. cutting: a full run that still needs saving, a moment after the line
@@ -229,7 +231,7 @@ for (const k of ['auto', 'metric', 'ghost', 'shine']) $(k).onchange = (e) => { s
 let going = false;
 const curtain = (f) => { going = true; const e = $('fade'); e.classList.add('slow'); e.style.opacity = 1; setTimeout(() => { f(); setTimeout(() => { e.style.opacity = 0; setTimeout(() => { e.classList.remove('slow'); going = false; }, 260); }, 60); }, 260); };
 function begin(at, rival, cruise) { if (going || !car) return; try { if (!sound) { tunes.wake(); sound = new Sound(tunes.ctx); tuneSound(); } sound.volume(save.vol); if (sound.ctx.state !== 'running') sound.ctx.resume(); } catch (e) {}
-  curtain(() => { menu = false; started = true; paused = false; if (demo) demo.stop(); wipe(); document.body.classList.remove('menu'); $('phone').hidden = true; $('title').hidden = true; $('hud').hidden = false; endRace(); if ((at !== undefined || cruise) && !result && !parReady()) findPar(4000); if (at !== undefined) respawn(at === 12 && world.loop ? world.length - 90 : at); else { const w = save.way; respawn(save.s); if (w < 0) { save.way = w; respawn(save.s, 1); } } easy = !!cruise; if (rival) startRace(); else if (cruise) { run.armed = false; startCruise(); } size(); last = 0; beginIntro(); }); }
+  curtain(() => { menu = false; started = true; paused = false; if (demo) demo.stop(); wipe(); document.body.classList.remove('menu'); $('phone').hidden = true; $('title').hidden = true; $('hud').hidden = false; endRace(); if ((at !== undefined || cruise) && !result && !parReady()) findPar(4000); if (at !== undefined) respawn(at === 12 && world.loop ? world.length - 90 : at); else { const w = save.way; respawn(save.s); if (w < 0) { save.way = w; respawn(save.s, 1); } } easy = !!cruise; if (rival) startRace(); else if (cruise) { run.armed = false; startCruise(); } size(); last = 0; beginIntro(); if (crowd) { if (at === 12) crowd.place(world, car); else crowd.hide(); } }); }
 // Cruise: no clock. If a team you made friends with runs this road, one of them may be out there
 let calling = false; async function cruise(at) { if (going || calling || !car) return; const t = ownerOf(save.road); if (beaten(save.teams, t) && save.teams[t.id].pal) { calling = true; try { await loadFoe(t.car); } catch (e) { console.warn(e); } calling = false; } begin(at, false, true); }
 // The teams page: pick a team, then a driver. You beat them in order, and the last one gives you the road
@@ -343,6 +345,7 @@ function frame(t) {
   const back = innerWidth < innerHeight ? 6.4 : 5.5, cx = p[0] - sx * back, cc = p[2] - cz * back; let cy = camY + 1.45 - Math.sin(pitch) * back * 0.75; const floor = world.height(cx, cc) + 0.7; if (floor > cy) cy = floor; const look = [p[0] + sx * 3.5, camY + 0.55 + Math.sin(pitch) * 3.5, p[2] + cz * 3.5]; cam.position.set(cx, cy, cc); cam.lookAt(...look);
   if (menu && F) { const w = innerWidth, h = innerHeight, q = title.css; F.camera(cam, dt, false); cam.fov = 2 * Math.atan(Math.tan(cam.fov / 114.592) * h / q[3]) * 57.2958; cam.setViewOffset(w, h, w / 2 - q[0] - q[2] / 2, h / 2 - q[1] - q[3] / 2, w, h); } // aim the picture at the title's window
   else if (F) { cam.clearViewOffset(); F.camera(cam, dt, innerWidth < innerHeight); } else if (intro) introCamera(cam, intro.t, p, Math.atan2(M[6], M[8]), intro.side, { at: [cx, cy, cc], look }, innerWidth < innerHeight);
+  if (crowd && crowd.on) { if (menu || F) crowd.hide(); else if (!paused) crowd.step(intro ? intro.t : null, dt, car); }
   if (isNight) lights.step(p, M, C.brake > 0.05, world.lamps || [], cam); sunlight(p, M, dt); dome.position.copy(cam.position); world.show(cam.position.x, cam.position.z, world.reach); world.tick(t / 1000, dt);
   { const s = F && F.shot && !['front', 'rear'].includes(F.shot.kind); if (F !== blurOf || (F && F.shot !== blurShot)) { blurOf = F; blurShot = F && F.shot; blur.reset(); blur.step(9, C.v, p, cam, s); } else if (F || (started && !paused)) blur.step(dt, intro && intro.t < START.go ? [0, 0, 0] : C.v, p, cam, s); }
   show(scene, cam);

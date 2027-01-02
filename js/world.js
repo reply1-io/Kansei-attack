@@ -55,7 +55,7 @@ export async function buildWorld(T, road, tex, progress) {
   const wl = race ? barriers(S, C.L) : pass ? [[], []] : walls(S), off = pass ? 2.7 : WALL, top = pass ? 2.6 : 1.95, foot = pass ? 4 : 5, climb = pass ? 5 : 8, wo = (k, i) => (race ? wl[k][i].off : off); // wo: how far from the pavement the wall or barrier stands
   const bk = [-1, 1].map((sg) => S.map((s) => (pass ? clamp(((sg < 0 ? s.l : s.r) + 0.15) / 0.6, 0, 1) : 1))); // 1: a grass bank climbs here. 0: the land falls away and the view is open
   // a pass is a deep cut: grass banks climb from both edges. [meters out from the pavement, height]
-  const BANK = [[0, 0], [1.3, -0.03], [2.9, 1.4], [5, 3.1], [10, 0]], bankY = (e, m, g, h = 1) => { const k = m / 10, u = e / k; for (let i = 1; i < 4; i++) if (u <= BANK[i][0]) { const a = BANK[i - 1], b = BANK[i]; return lerp(a[1], b[1], (u - a[0]) / (b[0] - a[0])) * k * h; } return lerp(BANK[3][1] * k * h, g, (u - 5) / 5); };
+  const BANK = [[0, 0], [1.5, -0.03], [3.3, 0.95], [5.2, 2.7], [10, 0]], bankY = (e, m, g, h = 1) => { const k = m / 10, u = e / k; for (let i = 1; i < 4; i++) if (u <= BANK[i][0]) { const a = BANK[i - 1], b = BANK[i]; return lerp(a[1], b[1], (u - a[0]) / (b[0] - a[0])) * k * h; } return lerp(BANK[3][1] * k * h, g, (u - 5.2) / 4.8); };
   const V = () => ({ p: [], t: [], c: [], i: [] });
   const mesh = (k, v, reach) => { if (!v.i.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v.p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(v.t, 2)); g.setAttribute('color', new T.Float32BufferAttribute(v.c, 3)); g.setIndex(v.i); g.computeBoundingSphere(); const m = new T.Mesh(g, mats[k]); m.matrixAutoUpdate = false; m.visible = false; m.reach = reach || 1e9; group.add(m); chunks.push(m); return m; };
 
@@ -111,7 +111,7 @@ export async function buildWorld(T, road, tex, progress) {
   }
 
   if (pass) for (let c = 0; c < N - 1; c += 64) [-1, 1].forEach((sg, n) => { // the grass part of the banks, out to where they meet the hill
-    const v = V(), e = Math.min(N - 1, c + 64); for (let i = c; i <= e; i++) { const s = S[i], k = lim[n][i] / 10; for (const q of [2, 3, 3.5, 4]) { const u = q === 3.5 ? 7.5 : BANK[q][0], o = sg * (s.w / 2 + u * k), p = at(s, o, 0), g = grid(p[0], p[2]), h = bk[n][i], b = q < 4 && q !== 3.5 ? s.y + BANK[q][1] * k * h : q === 4 ? g - 0.15 : (s.y + BANK[3][1] * k * h + g) / 2, y = Number.isNaN(g) ? b : Math.max(b, g - 0.15), w = (q === 2 ? 0.86 : 0.98) * shade(p[0], p[2]); v.p.push(p[0], y, p[2]); v.t.push(p[0] / TILE.ground, (p[2] + y) / TILE.ground); v.c.push(w, w * 0.98, w * 0.94); } }
+    const v = V(), e = Math.min(N - 1, c + 64); for (let i = c; i <= e; i++) { const s = S[i], k = lim[n][i] / 10; for (const q of [2, 3, 3.5, 4]) { const u = q === 3.5 ? 7.5 : BANK[q][0], o = sg * (s.w / 2 + u * k), p = at(s, o, 0), g = grid(p[0], p[2]), h = bk[n][i], b = q < 4 && q !== 3.5 ? p[1] + BANK[q][1] * k * h : q === 4 ? g - 0.15 : (p[1] + BANK[3][1] * k * h + g) / 2, y = Number.isNaN(g) ? b : Math.max(b, g - 0.15), w = (q === 2 ? 0.86 : 0.98) * shade(p[0], p[2]); v.p.push(p[0], y, p[2]); v.t.push(p[0] / TILE.ground, (p[2] + y) / TILE.ground); v.c.push(w, w * 0.98, w * 0.94); } }
     for (let i = 0; i < e - c; i++) for (let j = 0; j < 3; j++) { const a = i * 4 + j, b = a + 4; if (sg > 0) v.i.push(a, a + 1, b, b, a + 1, b + 1); else v.i.push(a, b, a + 1, b, b + 1, a + 1); } mesh('ground', v); });
 
   if (race) for (let c = 0; c < N - 1; c += 64) [-1, 1].forEach((sg, n) => { // mown grass from the edge of the track out to the land
@@ -155,7 +155,7 @@ export async function buildWorld(T, road, tex, progress) {
   function height(x, z) {
     const r = nearest(x, z); if (r) { const hw = r.w / 2, a = Math.abs(r.o); if (a <= hw) { surf = 0; return r.y - r.o * Math.tan(r.b) + 0.04 * (1 - a / hw) + bump(r.s, r.o) * rough; }
       const e = a - hw, m = lim[r.o < 0 ? 0 : 1][r.i]; if (race) { const g = grid(x, z), y0 = r.y - Math.sign(r.o) * hw * Math.tan(r.b), y = e < m ? lerp(y0 - 0.02, Number.isNaN(g) ? y0 : g + 0.03, sm(e / m)) : Number.isNaN(g) ? plain : g, f = built.under(r, e); surf = f.surf; return y + f.up; }
-      if (pass && e < m) { const g = grid(x, z), y = Math.max(r.y + bankY(e, m, Number.isNaN(g) ? 0 : g - r.y, bk[r.o < 0 ? 0 : 1][r.i]), Number.isNaN(g) ? -1e9 : g - 0.15); surf = e < m * 0.2 ? 1 : 2; return y; } if (e < m) { const m1 = Math.min(1.2, m * 0.4), y = r.y - Math.sign(r.o) * hw * Math.tan(r.b) + (e < m1 ? -0.05 * e / m1 : lerp(-0.05, -1.3, (e - m1) / (m - m1))), g = grid(x, z); if (!(g > y)) { surf = 1; return y; } surf = 2; return g; } }
+      if (pass && e < m) { const g = grid(x, z), y0 = r.y - Math.sign(r.o) * hw * Math.tan(r.b) /* the edge of the pavement, which is tilted in a bend: the ground starts right there, with no step */, y = Math.max(y0 + bankY(e, m, Number.isNaN(g) ? 0 : g - y0, bk[r.o < 0 ? 0 : 1][r.i]), Number.isNaN(g) ? -1e9 : g - 0.15); surf = e < m * 0.2 ? 1 : 2; return y; } if (e < m) { const m1 = Math.min(1.2, m * 0.4), y = r.y - Math.sign(r.o) * hw * Math.tan(r.b) + (e < m1 ? -0.05 * e / m1 : lerp(-0.05, -1.3, (e - m1) / (m - m1))), g = grid(x, z); if (!(g > y)) { surf = 1; return y; } surf = 2; return g; } }
     surf = 2; const g = grid(x, z); return Number.isNaN(g) ? (race ? plain : -1e4) : g;
   }
   const E = 0.2;
