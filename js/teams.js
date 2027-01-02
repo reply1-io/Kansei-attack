@@ -29,7 +29,7 @@ export const TEAMS = [
 ];
 export const teamOf = (id) => TEAMS.find((t) => t.id === id), ownerOf = (road) => TEAMS.find((t) => t.road === road);
 // what is saved for each team: beat, how many of them you have beaten in order, and pal: true if you made friends, false if you sent them home
-export const cleanTeams = (q) => Object.fromEntries(TEAMS.map((t) => { const v = (q && q[t.id]) || {}, beat = Math.max(0, Math.min(t.drivers.length, Math.floor(+v.beat) || 0)); return [t.id, { beat, pal: beat === t.drivers.length && typeof v.pal === 'boolean' ? v.pal : null }]; }));
+export const cleanTeams = (q) => Object.fromEntries(TEAMS.map((t) => { const v = (q && q[t.id]) || {}, beat = Math.max(0, Math.min(t.drivers.length, Math.floor(+v.beat) || 0)); const pal = beat === t.drivers.length && typeof v.pal === 'boolean' ? v.pal : null; return [t.id, { beat, pal, join: pal && [0, 1, 2].includes(v.join) ? v.join : null }]; })); // join: which of them joined the JUNKIES
 export const beaten = (S, t) => S[t.id].beat >= t.drivers.length;
 export const teamOpen = (S, t) => { const i = TEAMS.indexOf(t); return !i || beaten(S, TEAMS[i - 1]); };
 export const driverOpen = (S, t, i) => teamOpen(S, t) && i <= S[t.id].beat;

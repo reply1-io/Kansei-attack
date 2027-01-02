@@ -42,6 +42,15 @@ export class Trial {
 
 // A friend out for a drive on his road. He rolls along, and when you get close he pushes, just for fun. Nobody wins anything
 export const EASY = 0.5, CATCH = 15; // how much of the car he uses while he rolls along, and how close (meters) you have to get
+// a member of your club. He waits in front of you, then leads the way at your pace, or follows if you go past
+export class Member {
+  constructor(world, setup, push, who, s) { this.world = world; this.who = who; this.foe = new Rival(world, setup, push, who); const b = this.foe.brain; this.fast = b.v; this.v = b.v = Float32Array.from(b.v); this.hot = false; this.wait = 0; this.out = false; this.place(Math.min(s + 10, world.length - 160), 0); }
+  place(s, v) { const f = this.foe; f.drop(s, v); if (!v) { f.car.gear = 1; f.car.hold = true; for (let i = 0; i < 200; i++) { f.car.step({ steer: 0, gas: 0, brake: 0, hand: 1 }); f.car.v[0] = f.car.v[2] = 0; } f.car.hold = false; } this.out = true; }
+  think(dt, you, way) { const L = this.world.length, f = this.foe; if (!this.out) { if (way > 0 && you.v > 3) this.wait -= dt; if (this.wait <= 0 && way > 0 && you.s + 70 < L - 200) { this.place(you.s + 70, Math.max(9, you.v * 0.8)); return 'here'; } return ''; }
+    const gap = f.s - you.s; f.brain.park = f.s > L - 150; if (gap > 260 || gap < -110 || (f.done && Math.abs(gap) > 45)) { this.out = false; this.wait = 3; return 'gone'; }
+    const keep = gap > 0 ? 15 : -13, top = Math.max(0, you.v + Math.max(-7, Math.min(9, (keep - gap) * 0.4))); for (let i = 0; i < this.v.length; i++) this.v[i] = Math.min(this.fast[i], top); return ''; }
+  step() { if (this.out) this.foe.step(null); }
+}
 export class Friend {
   constructor(world, setup, push, who) { this.world = world; this.make = [setup, push]; this.hot = false; this.take(who); this.wait = 2.5; this.out = false; this.age = 0; this.far = 0; }
   take(who) { this.who = who; this.foe = new Rival(this.world, ...this.make, who); this.fast = this.foe.brain.v; this.slow = Float32Array.from(this.fast, (v) => Math.min(19, v * Math.sqrt(EASY))); this.cool(); } // whose turn it is to drive
