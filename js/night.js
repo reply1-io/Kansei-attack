@@ -21,6 +21,16 @@ export function darken(s) {
     return mix(vec3(gray), c, 0.62) * light;
   }\n` + s.fragmentShader.replace('#include <fog_fragment>', 'if (uNt > 0.5) gl_FragColor.rgb = midnight(gl_FragColor.rgb, vWp);\n#include <fog_fragment>');
 }
+// light that lands on a car's body: the street lamps, and the other car's headlights. Its own beams never touch it. theirs: 1 on the rival's car
+export function nightOnCar(s, theirs) { for (const [a, b] of NAMES) if (!s.uniforms[a]) s.uniforms[a] = night[b]; s.uniforms.uTheirs = theirs; }
+export const CAR_LIGHT = `uniform float uTwo, uTheirs; uniform vec3 uHp, uHf, uHs, uHu, uHp2, uHf2, uHs2, uHu2; uniform vec4 uSl[4];
+  float beamOn(vec3 q, vec3 f, vec3 s, vec3 u, vec3 n) { float d = length(q), a = dot(q, f), x = abs(dot(q, s)) / (max(a, 0.0) + 2.6), y = dot(q, u) / max(a, 1.6);
+    return exp(-x * x * 3.4) * mix(0.16, 1.0, smoothstep(0.34, 0.02, y)) * smoothstep(-0.2, 1.4, a) / (1.0 + d * d / 260.0) * (0.12 + 0.88 * max(0.0, dot(n, -q / max(d, 0.1)))); }
+  vec3 onCar(vec3 p, vec3 m) { vec3 n = uTheirs > 0.5 ? uHs2 * m.x + uHu2 * m.y + uHf2 * m.z : uHs * m.x + uHu * m.y + uHf * m.z, sum = vec3(0.0);
+    for (int i = 0; i < 4; i++) { vec3 l = uSl[i].xyz - p; float r = dot(l, l); sum += vec3(0.8, 0.89, 1.0) * uSl[i].w * (0.55 + 1.35 * max(0.0, dot(n, l) / sqrt(r + 0.1))) / (1.0 + r / 42.0) * smoothstep(1500.0, 300.0, r); }
+    if (uTheirs > 0.5) sum += vec3(1.0, 0.91, 0.74) * 1.5 * beamOn(p - uHp, uHf, uHs, uHu, n); else if (uTwo > 0.01) sum += vec3(1.0, 0.91, 0.74) * 1.5 * uTwo * beamOn(p - uHp2, uHf2, uHs2, uHu2, n);
+    return min(sum, vec3(1.25)); }
+`.replace(/\n/g, ' ');
 // how an old camcorder sees a light: a burnt-out middle, a small halo, and a star of thin points
 export function glowTex(T) { const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), d = x.createImageData(n, n), ARMS = [[0.09, 1, 0.017], [1.66, 0.94, 0.017], [0.87, 0.6, 0.013], [2.44, 0.55, 0.013]]; // angle, length, width
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = (i - n / 2 + 0.5) / (n / 2), b = (j - n / 2 + 0.5) / (n / 2), r = Math.hypot(a, b); let v = Math.max(0, 1 - r / 0.55) ** 3 * 0.4 + Math.min(1, Math.max(0, 1 - (r - 0.075) / 0.07)); for (const [t, l, w] of ARMS) { const u = Math.abs(a * Math.cos(t) + b * Math.sin(t)), q = Math.abs(b * Math.cos(t) - a * Math.sin(t)), f = Math.max(0, 1 - u / l); v += Math.max(0, 1 - q / (w * (0.35 + 2.4 * f * f))) * f ** 1.3 * 0.95; } d.data.set([255, 255, 255, Math.min(1, v) * 255], (j * n + i) * 4); } x.putImageData(d, 0, 0); return new T.CanvasTexture(c); }
