@@ -7,7 +7,7 @@ const SONGS = {
   finish: { level: 0.95 },
 };
 // where each short sound sits in snd/fx.wav: start and length, in seconds
-const FX = {"buy": [0.0, 1.36], "beep": [1.41, 0.66], "go": [10.8555, 1.6], "split": [3.77, 0.84], "lap": [4.66, 1.25], "medal": [5.96, 2.61], "click": [8.62, 0.1602], "three": [8.8902, 0.6223], "two": [9.5725, 0.5224], "one": [10.1549, 0.6406], "action": [12.5155, 0.8126]};
+const FX = {"buy": [0.0, 1.36], "beep": [1.41, 0.66], "go": [10.8953, 0.815], "split": [3.77, 0.84], "lap": [4.66, 1.25], "medal": [5.96, 2.61], "click": [8.62, 0.1602], "three": [8.8927, 0.475], "two": [9.4302, 0.695], "one": [10.1877, 0.645], "action": [11.7728, 1.178]};
 export class Music {
   constructor() { this.ctx = null; this.files = {}; this.scene = ''; this.now = null; this.music = 0.5; this.effects = 0.8; this.duck = 1; }
   // phones only allow sound after a touch, so this runs on every touch until it works
