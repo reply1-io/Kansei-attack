@@ -30,10 +30,10 @@ class Blocks {
   //   tip: leaned about its long axis; top: how much narrower the top is (1: a point); lit: glows at night
   at(x, y, z, yaw = 0) {
     const spot = `${Math.floor(x / SQUARE)},${Math.floor(z / SQUARE)}`;
-    const of = (small, lit) => { const key = spot + (small ? ' small' : '') + (lit ? ' lit' : ''); let q = this.squares.get(key); if (!q) this.squares.set(key, q = { p: [], t: [], c: [], i: [], small, lit }); return q; };
+    const of = (small) => { const key = spot + (small ? ' small' : ''); let q = this.squares.get(key); if (!q) this.squares.set(key, q = { p: [], t: [], c: [], i: [], small }); return q; };
     const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
     return (w, h, d, colour, bx, by, bz, { tip = 0, topX = 1, topZ = 1, lit = false, under = false } = {}) => {
-      const o = of(Math.max(w, h, d) < 2.6, lit);
+      const o = of(Math.max(w, h, d) < 2.6);
       this.c.setHex(colour);
       const [st, ct] = [Math.sin(tip), Math.cos(tip)];
       for (let f = 0; f < (under ? 6 : 5); f++) {
@@ -59,7 +59,7 @@ class Blocks {
   }
 
   // hand every square to the world as a chunk that is only drawn when it is near
-  build(mesh, reach, glow = 'plain') { for (const v of this.squares.values()) mesh(v.lit ? glow : 'plain', v, v.small ? Math.min(reach, 170) : reach); }
+  build(mesh, reach) { for (const v of this.squares.values()) mesh('plain', v, v.small ? Math.min(reach, 170) : reach); }
 }
 
 // ---- Things, drawn in a frame `b` (x along, z out) ----

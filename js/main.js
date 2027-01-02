@@ -95,7 +95,7 @@ const shadow = (() => { const c = document.createElement('canvas'); c.width = 32
 const ROADS = { // name, who it is for, what it is like, and the road surface
   kuromori: { file: 'kuromori.json', name: 'Kuromori Pass', for: 'Time attack', about: 'A dark forest downhill. Tight, twisty and closed in on both sides.' },
   kasumi: { file: 'roads/kasumi.json', name: 'Kasumi Pass', for: 'Technical', about: 'Narrow and never straight. 55 corners stacked on top of each other, deep in the trees.', road: 'road-pass' },
-  hebi: { file: 'roads/hebi.json', name: 'Hebizaka', for: 'Drifters', about: 'The snake. Flat out through the cedars, over the crest and under the red gates, then a cliff, quick S bends and hairpins to the bottom.', road: 'road-pass' },
+  hebi: { file: 'roads/hebi.json', name: 'Hebizaka', for: 'Drifters', about: 'The snake. Flat out through the trees and over the crest, then quick S bends, one huge sweeper and hairpins to the bottom.', road: 'road-pass' },
   tsukikage: { file: 'roads/tsukikage.json', name: 'Tsukikage Pass', battle: 'Mountain battle', for: 'All-rounders', about: 'Up one side of the mountain and down the other. Tight, with one long run at the top where you can open it up.', road: 'road-pass' },
   oboro: { file: 'roads/oboro.json', name: 'Oboro Line', for: 'Flow', about: 'Faster bends that link together, still buried in the forest. Two places to stretch third gear.', road: 'road-pass' },
 }, TEX = {}, TILES = { road: 12, shoulder: 4, ground: 7 };
